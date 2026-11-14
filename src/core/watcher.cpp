@@ -89,8 +89,8 @@ bool Watcher::overflowed() {
     return was;
 }
 
-std::vector<std::string> Watcher::getEvents() {
-    std::vector<std::string> result;
+std::vector<std::filesystem::path> Watcher::getEvents() {
+    std::vector<std::filesystem::path> result;
     std::unordered_set<std::string> seen;
 
     // Aligned buffer, as required for reading struct inotify_event safely.
