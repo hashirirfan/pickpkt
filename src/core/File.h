@@ -5,38 +5,52 @@
 #ifndef PICKPKT_FILES_H
 #define PICKPKT_FILES_H
 #include <filesystem>
+#include <memory>
 #include <string>
 extern std::string root_dir;
-enum class FileType { UNKNOWN = 0, BINARY, TEXT};
+
+enum class FileType { UNKNOWN = 0, BINARY, TEXT };
+enum class ChangeKind {FULL, PATCH};
+struct Change {
+    ChangeKind kind;
+    std::string hash;
+    std::string file_name;
+    std::string payload_bytes;
+};
 
 class File {
-private:
-std::filesystem::path file_name;
+protected:
+    std::filesystem::path file_name;
     FileType file_type;
+    static bool isTextFile(const std::filesystem::path& p);
 
 public:
-static    bool isTextFile(const std::filesystem::path &);
+    explicit File(const std::filesystem::path& path); //  Constructor
 
-File(std::string); //  Constructor
+    virtual ~File();
 
-virtual ~File();
-    virtual std::string getChange(); // return update made to file
- FileType getFileType();
+    virtual Change getChange() const; // return update made to file
+    virtual void   setChange(const Change&) = 0;   // writes to path_
+    FileType getFileType() const;
+    const std::filesystem::path& getPath() const { return file_name; }
+
     static std::unique_ptr<File> create(const std::filesystem::path& path);
-
 };
 
 class BinaryFile : public File {
-    public:
-    BinaryFile(const std::filesystem::path&);
-    std::string getChange()override;
+public:
+    explicit BinaryFile(const std::filesystem::path& path);
+Change getChange()const  override  ;
+    virtual void   setChange(const Change&) override;   // writes to path_
 };
 
 
 class TextFile : public File {
-    public:
-    TextFile(const std::filesystem::path& );
-    std::string getChange()override;
+public:
+    explicit TextFile(const std::filesystem::path& path);
+    Change getChange() const override;
+    bool isNewFile()const ;
+    virtual void   setChange(const Change&) override;   // writes to path_
 };
 
-#endif //PICKPKT_FILES_H
+#endif // PICKPKT_FILES_H

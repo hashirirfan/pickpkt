@@ -5,22 +5,41 @@
 #ifndef PICKPKT_ROOTMGR_H
 #define PICKPKT_ROOTMGR_H
 #include <filesystem>
+#include <memory>
+#include <vector>
+
 #include "File.h"
-#include <map>
-#include <queue>
+#include "watcher.h"
 
 
 class RootMGR {
 private:
-    static std::map<std::string, std::unique_ptr<File>> file_Queue;  // destroyed at program exit
-    //watcher object goes here <---
-    //data queue should go here... <---
+    // NOTE: members are initialised in declaration order, so root_dir_path
+    // must be declared BEFORE watcher (the watcher is built from it).
     std::filesystem::path root_dir_path;
-void     initRoot();
+    Watcher watcher;
+    std::vector<std::unique_ptr<File>> file_Queue;
+    std::vector<Change> ChangeQueue;
+
+    void initRoot();
+    void scanDirectory();
+    bool contains(const std::filesystem::path& path) const;
+    void addIfNew(const std::filesystem::path& path);
+    File* getOrCreate(const std::filesystem::path& path);  // existing, newly created, or nullptr
+
+
 public:
- RootMGR(const std::filesystem::path& path = defaultRootDirPath());    //initialise the vector of Files
+    RootMGR(const std::filesystem::path& path = defaultRootDirPath());
     static std::filesystem::path defaultRootDirPath();
+
+    // Poll the watcher; any saved file that isn't in file_Queue yet is
+    // created and appended. Rescans the directory if the kernel queue
+    // overflowed. Returns how many files were added.
+    void update();
+//    void updateQueue();
+    const std::vector<Change>& changes() const { return ChangeQueue; }
+
+
+    const std::vector<std::unique_ptr<File>>& files() const { return file_Queue; }
 };
-
-
 #endif //PICKPKT_ROOTMGR_H

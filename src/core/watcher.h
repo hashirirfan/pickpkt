@@ -25,7 +25,7 @@ public:
     // last call, in order of first appearance, without duplicates.
     // Throws std::runtime_error if the watch is lost (directory deleted or
     // unmounted) or reading the inotify fd fails.
-    std::vector<std::string> getEvents();
+    std::vector<std::filesystem::path> getEvents();
 
     // True if the kernel queue overflowed since the last call to this
     // function (some events were lost, so the caller should rescan the
