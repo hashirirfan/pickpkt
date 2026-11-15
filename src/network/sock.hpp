@@ -14,6 +14,9 @@ class Socket {
 public:
   Socket(int type, int event);
 
+  // Special contrustor for already connected tcp sockets
+  Socket(int sockfd);
+
   bool checkEvent(int event = -1);
 
   void enableListening(int log);
@@ -26,6 +29,9 @@ public:
 
   bool isConnected();
   int  getfd() const;
+
+  bool  sendData(const void *data, unsigned int bytes);
+  void *recvData();
 
 private:
   int    fd;

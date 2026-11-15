@@ -2,6 +2,7 @@
 
 #include <poll.h>
 #include <stdexcept>
+#include <string.h>
 
 static addrinfo *setUpAddrInfo(const char *ip, const char *port, int sockType) {
   addrinfo *results{nullptr};
@@ -20,6 +21,12 @@ static addrinfo *setUpAddrInfo(const char *ip, const char *port, int sockType) {
 
 Socket::Socket(int type, int event)
     : fd{socket(AF_INET, type, 0)}, type{type}, event{event}, sockPoll{} {
+  sockPoll.fd     = fd;
+  sockPoll.events = event;
+}
+
+Socket::Socket(int sockfd)
+    : fd{sockfd}, type{SOCK_STREAM}, event{POLLIN}, sockPoll{} {
   sockPoll.fd     = fd;
   sockPoll.events = event;
 }
@@ -91,4 +98,23 @@ bool Socket::isConnected() {
   }
 
   return true;
+}
+
+bool Socket::sendData(const void *data, unsigned int bytes) {
+  return send(fd, data, bytes, 0) != 0;
+}
+
+void *Socket::recvData() {
+  void *data{};
+  if (checkEvent()) {
+    char buffer[512]{0};
+    int  bytes = recv(fd, buffer, sizeof buffer, 0);
+
+    if (bytes) {
+      data = malloc(bytes);
+      memcpy(data, buffer, bytes);
+    }
+  }
+
+  return data;
 }
