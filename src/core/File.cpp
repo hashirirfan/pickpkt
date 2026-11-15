@@ -32,6 +32,20 @@ namespace { //getChange helpers
         return lines;
     }
 
+    uint32_t crcFile(const std::filesystem::path& path) {
+        std::ifstream f(path, std::ios::binary);
+        if (!f)                                     // <-- the check that was missing
+            throw std::runtime_error("crcFile: cannot open " + path.string());
+
+        std::vector<char> buffer(
+            (std::istreambuf_iterator<char>(f)),
+             std::istreambuf_iterator<char>());       // reads the WHOLE file
+
+        if (f.bad())                                // <-- read error mid-stream
+            throw std::runtime_error("crcFile: read error on " + path.string());
+
+        return CRC::Calculate(buffer.data(), buffer.size(), CRC::CRC_32());
+    }
 }
 
 File::File(const std::filesystem::path& path) : file_name(path), file_type(FileType::UNKNOWN) {}
