@@ -1,4 +1,5 @@
-#include "./sock.hpp"
+#include "sock.hpp"
+
 #include <poll.h>
 #include <stdexcept>
 
@@ -54,6 +55,11 @@ void Socket::enableBroadcast() const {
   int broadcast_flag = 1;
   setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &broadcast_flag,
              sizeof broadcast_flag);
+}
+
+void Socket::enableReUse() const {
+  int yes = 1;
+  setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
 }
 
 int Socket::broadcastMsg(std::string message) {

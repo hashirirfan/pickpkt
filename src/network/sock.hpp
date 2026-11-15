@@ -18,6 +18,7 @@ public:
 
   void enableListening(int log);
   void enableBroadcast() const;
+  void enableReUse() const;
 
   void bindSock(std::string port);
   int  broadcastMsg(std::string message);
