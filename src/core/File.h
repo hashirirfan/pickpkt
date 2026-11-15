@@ -7,13 +7,24 @@
 #include <filesystem>
 #include <memory>
 #include <string>
-extern std::string root_dir;
+#include <vector>
+#include "CRC.h"
+
+extern std::filesystem::path root_dir;
+namespace file_helpers {
+    std::string readRaw(const std::string& path);
+    std::vector<std::string> splitLines(const std::string& data) ;
+
+    void writeAtomic(const std::filesystem::path& target, const std::string& data);
+        uint32_t crcFile(const std::filesystem::path& path);
+
+}
 
 enum class FileType { UNKNOWN = 0, BINARY, TEXT };
 enum class ChangeKind {FULL, PATCH};
 struct Change {
     ChangeKind kind;
-    std::string hash;
+    uint32_t hash;
     std::string file_name;
     std::string payload_bytes;
 };
@@ -53,4 +64,6 @@ public:
     virtual void   setChange(const Change&) override;   // writes to path_
 };
 
+uint32_t crcFile(const std::filesystem::path& path);
 #endif // PICKPKT_FILES_H
+

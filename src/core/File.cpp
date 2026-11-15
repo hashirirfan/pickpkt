@@ -7,12 +7,11 @@
 #include <filesystem>
 #include <algorithm>
 #include <dtl/dtl.hpp>
-#include "CRC.h"
 
 
 #include <filesystem>
 
-namespace { //getChange helpers
+namespace file_helpers { //getChange helpers
 
     std::string readRaw(const std::string& path) {
         std::ifstream in(path, std::ios::binary);
@@ -33,6 +32,11 @@ namespace { //getChange helpers
         return lines;
     }
 
+    /**
+     *
+     * @param path
+     * @return Hash of file at given path
+     */
     uint32_t crcFile(const std::filesystem::path& path) {
         std::ifstream f(path, std::ios::binary);
         if (!f)                                     // <-- the check that was missing
@@ -47,8 +51,47 @@ namespace { //getChange helpers
 
         return CRC::Calculate(buffer.data(), buffer.size(), CRC::CRC_32());
     }
-}
 
+    void writeAtomic(const std::filesystem::path& target, const std::string& data) {
+        namespace fs = std::filesystem;
+
+        // 1. Ensure the directory exists (important for .pickpkt/<peer_id>/src/...)
+        if (target.has_parent_path()) {
+            std::error_code ec;
+            fs::create_directories(target.parent_path(), ec);
+            if (ec) {
+                throw std::runtime_error("writeAtomic: cannot create dir " + target.parent_path().string());
+            }
+        }
+
+        // 2. Write to a temporary file first
+        fs::path tmpPath = target;
+        tmpPath += ".tmp";
+
+        {
+            std::ofstream out(tmpPath, std::ios::binary | std::ios::trunc);
+            if (!out) {
+                throw std::runtime_error("writeAtomic: cannot open temp file " + tmpPath.string());
+            }
+
+            out.write(data.data(), static_cast<std::streamsize>(data.size()));
+
+            if (!out) {
+                throw std::runtime_error("writeAtomic: failed writing to " + tmpPath.string());
+            }
+            // out closes here via RAII
+        }
+
+        // 3. Atomically replace the target file
+        std::error_code ec;
+        fs::rename(tmpPath, target, ec);
+        if (ec) {
+            // Clean up the temp file if rename fails
+            fs::remove(tmpPath);
+            throw std::runtime_error("writeAtomic: failed to rename temp file to " + target.string());
+        }
+    }
+}
 File::File(const std::filesystem::path& path) : file_name(path), file_type(FileType::UNKNOWN) {}
 FileType File::getFileType() const { return file_type; }
 
@@ -56,22 +99,23 @@ File::~File() = default;
 
 
 
-Change File::getChange()const  { return Change{.kind = ChangeKind::FULL, .payload_bytes = readRaw(file_name)}; }
+Change File::getChange()const  { return Change{.kind = ChangeKind::FULL, .payload_bytes = file_helpers::readRaw(file_name)}; }
 Change BinaryFile::getChange() const {
     return {};
 }
 Change TextFile::getChange() const {
-    const std::string current = readRaw(file_name);
+    const std::string current = file_helpers::readRaw(file_name);
    if (isNewFile()) {
-       return Change{ChangeKind::FULL, current};
+       return Change{ChangeKind::FULL, 0, file_name.filename().string(), current};
    }
   const   std::filesystem::path snapshotPath = file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
-    const std::string snapshot = readRaw(snapshotPath);
+    uint32_t snapshotHash = crcFile(snapshotPath);
+    const std::string snapshot = file_helpers::readRaw(snapshotPath);
     if (snapshot == current)
-        return Change{ ChangeKind::PATCH, {} };           // empty patch == no-op
+    return Change{ChangeKind::PATCH, snapshotHash, file_name.filename().string(), {}};
 
-    const auto oldLines = splitLines(snapshot);
-    const auto newLines = splitLines(current);
+    const auto oldLines = file_helpers::splitLines(snapshot);
+    const auto newLines = file_helpers::splitLines(current);
 
     dtl::Diff<std::string> diff(oldLines, newLines);
     diff.compose();
@@ -79,7 +123,7 @@ Change TextFile::getChange() const {
 
     std::ostringstream out;
     diff.printUnifiedFormat(out);
-    return  Change{ ChangeKind::PATCH, out.str() };
+    return  Change{ ChangeKind::PATCH, snapshotHash, file_name.filename().string() , out.str() };
 
 }
 
