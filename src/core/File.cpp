@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <algorithm>
 #include <dtl/dtl.hpp>
+#include "CRC.h"
 
 
 #include <filesystem>
