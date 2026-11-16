@@ -9,6 +9,7 @@
 #include <unistd.h>
 
 #include <poll.h>
+#include <vector>
 
 class Socket {
 public:
@@ -30,8 +31,8 @@ public:
   bool isConnected();
   int  getfd() const;
 
-  bool  sendData(const void *data, unsigned int bytes);
-  void *recvData();
+  unsigned long int sendData(const void *data, unsigned int bytes);
+  std::string       recvData();
 
 private:
   int    fd;

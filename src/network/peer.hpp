@@ -41,9 +41,11 @@ public:
   bool alreadyConnected(std::string ip);
   bool alreadyConnected(unsigned int id);
 
-  int getCount() const;
+  int                       getPeerCount() const;
+  std::vector<unsigned int> getPeerIDs() const;
 
-  bool sendMessage(unsigned int peer_id, std::string msg);
+  bool        sendMessage(unsigned int peer_id, std::string msg);
+  std::string recvMessage(unsigned int peer_id);
 
 private:
   std::vector<Peer> peerList;

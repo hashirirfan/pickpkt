@@ -1,8 +1,15 @@
 #include "net.hpp"
 
+#include <cstring>
 #include <iomanip>
+#include <ios>
 #include <iostream>
+#include <sstream>
 #include <sys/random.h>
+#include <type_traits>
+#include <vector>
+
+#include <string.h>
 
 static unsigned int genNodeID() {
   unsigned int num;
@@ -12,7 +19,9 @@ static unsigned int genNodeID() {
 }
 
 NetworkManger::NetworkManger(std::string name)
-    : node_id{genNodeID()}, node_name{name} {}
+    : node_id{genNodeID()}, node_name{name} {
+  std::cout << "Node -> " << node_id << "\n";
+}
 
 void NetworkManger::handleNetwork() {
   announcePresence();
@@ -22,22 +31,103 @@ void NetworkManger::handleNetwork() {
 
   for (const auto &[peer_id, info] : ips) {
     if (node_id < peer_id &&
-        !peers.alreadyConnected(
+        !alreadyConnected(
         info.address)) { // The less condition prevents duplication
       std::cout << "Trying to connect with: " << info.address << "\n";
-      if (!tcpMan.sendRequest(info, peers))
+      if (!tcpMan.sendRequest(info, *this))
         std::cout << "Connection failed: " << info.address << "\n";
     }
   }
 
-  tcpMan.acceptCon(peers, ips);
-  peers.display();
+#ifdef PEER_MAP
+  std::cout << "Outside Peer Map : ";
+  std::cout << ips.size() << "\n";
+  for (const auto &[peer_id, peer] : ips) {
+    std::cout << "name: " << peer.name << " id: " << peer.id
+              << " addr: " << peer.address << "\n";
+  }
+#endif
+
+  tcpMan.acceptCon(*this, ips);
 }
 
-int NetworkManger::getPeerCount() const { return peers.getCount(); }
+void NetworkManger::sendChanges(const std::vector<Change> &queue) {
+  for (const Change &c : queue) {
+    std::cout << "FileName: " << c.file_name << "\n";
+    std::cout << "Hash: " << c.hash << "\n";
+    std::cout << "Data: " << c.payload_bytes << "\n";
 
-bool NetworkManger::send(unsigned int peer, std::string msg) {
-  return peers.sendMessage(peer, msg);
+    std::ostringstream stream(std::ios::binary);
+
+    long unsigned int nameBytes{c.file_name.size()};
+    long unsigned int dataBytes{c.payload_bytes.size()};
+    long unsigned int totalBytes{nameBytes + dataBytes};
+
+    // Writing header in the stream
+    // Only writing data size and total size as the other can be calculated on
+    // runtime
+    stream.write(reinterpret_cast<const char *>(&totalBytes), 8);
+    stream.write(reinterpret_cast<const char *>(&dataBytes), 8);
+
+    const auto kind = static_cast<std::underlying_type_t<ChangeKind>>(c.kind);
+    stream.write(reinterpret_cast<const char *>(&kind), 1);
+    stream.write(reinterpret_cast<const char *>(&c.hash), 4);
+    stream.write(c.file_name.data(), c.file_name.size());
+    stream.write(c.payload_bytes.data(), c.payload_bytes.size());
+
+    const auto peerList = getPeerIDs();
+
+    std::string finalData{stream.str()};
+
+    // Send the Change to every connected peer
+    for (unsigned int peer_id : peerList) {
+      sendMessage(peer_id, finalData);
+    }
+  }
+}
+
+std::vector<Change> NetworkManger::recvChanges(unsigned int peer_id) {
+  std::vector<Change> queue{};
+  Change              c;
+  std::string         rawData{recvMessage(peer_id)};
+  unsigned long int   offset{};
+
+  unsigned long int totalBytes{};
+  unsigned long int dataBytes{};
+
+  if (rawData.size() == 0) { // Nothing to receive
+    return queue;
+  }
+
+  while (rawData.size() < 16) {
+    std::string otherChunk{recvMessage(peer_id)};
+    rawData.append(otherChunk);
+  }
+
+  memcpy(&totalBytes, rawData.data() + offset, 8);
+  offset += 8;
+
+  memcpy(&dataBytes, rawData.data() + offset, 8);
+  offset += 8;
+
+  memcpy(&c.kind, rawData.data() + offset, 1);
+  offset += 1;
+
+  memcpy(&c.hash, rawData.data() + offset, 4);
+  offset += 4;
+
+  std::cout << std::boolalpha;
+  std::cout << "Kind: " << (c.kind == ChangeKind::FULL) << "\n";
+
+  c.file_name.assign(rawData.data() + offset, totalBytes - dataBytes);
+  offset += (totalBytes - dataBytes);
+  c.payload_bytes.assign(rawData.data() + offset, dataBytes);
+
+  std::cout << "FileName: " << c.file_name << "\n";
+  std::cout << "Hash: " << c.hash << "\n";
+  std::cout << "Data: " << c.payload_bytes << "\n";
+
+  return queue;
 }
 
 void NetworkManger::announcePresence() {
