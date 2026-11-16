@@ -86,46 +86,45 @@ void NetworkManger::sendChanges(const std::vector<Change> &queue) {
   }
 }
 
+// BUG: In case of partial data, we are not retaining the partial data unless we
+// receive the other part
+// TODO: So, we have to create a separate dataBuff for each peer
 std::vector<Change> NetworkManger::recvChanges(unsigned int peer_id) {
   std::vector<Change> queue{};
-  Change              c;
   std::string         rawData{recvMessage(peer_id)};
   unsigned long int   offset{};
 
-  unsigned long int totalBytes{};
-  unsigned long int dataBytes{};
+  while (offset < rawData.size()) {
+    Change            c;
+    unsigned long int totalBytes{};
+    unsigned long int dataBytes{};
 
-  if (rawData.size() == 0) { // Nothing to receive
-    return queue;
+    if (rawData.size() < 16 + offset) // Incomplete header
+      return queue;
+
+    // Extract the header information
+    memcpy(&totalBytes, rawData.data() + offset, 8);
+    offset += 8;
+
+    memcpy(&dataBytes, rawData.data() + offset, 8);
+    offset += 8;
+
+    if (rawData.size() < 16 + totalBytes) // Data part is incomplete
+      return queue;
+
+    memcpy(&c.kind, rawData.data() + offset, 1);
+    offset += 1;
+
+    memcpy(&c.hash, rawData.data() + offset, 4);
+    offset += 4;
+
+    c.file_name.assign(rawData.data() + offset, totalBytes - dataBytes);
+    offset += (totalBytes - dataBytes);
+    c.payload_bytes.assign(rawData.data() + offset, dataBytes);
+    offset += dataBytes;
+
+    queue.push_back(c);
   }
-
-  while (rawData.size() < 16) {
-    std::string otherChunk{recvMessage(peer_id)};
-    rawData.append(otherChunk);
-  }
-
-  memcpy(&totalBytes, rawData.data() + offset, 8);
-  offset += 8;
-
-  memcpy(&dataBytes, rawData.data() + offset, 8);
-  offset += 8;
-
-  memcpy(&c.kind, rawData.data() + offset, 1);
-  offset += 1;
-
-  memcpy(&c.hash, rawData.data() + offset, 4);
-  offset += 4;
-
-  std::cout << std::boolalpha;
-  std::cout << "Kind: " << (c.kind == ChangeKind::FULL) << "\n";
-
-  c.file_name.assign(rawData.data() + offset, totalBytes - dataBytes);
-  offset += (totalBytes - dataBytes);
-  c.payload_bytes.assign(rawData.data() + offset, dataBytes);
-
-  std::cout << "FileName: " << c.file_name << "\n";
-  std::cout << "Hash: " << c.hash << "\n";
-  std::cout << "Data: " << c.payload_bytes << "\n";
 
   return queue;
 }
