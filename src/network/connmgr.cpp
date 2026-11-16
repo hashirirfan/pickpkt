@@ -1,6 +1,6 @@
 #include "connmgr.hpp"
 
-#include <iostream>
+#include <stdexcept>
 
 ConnectionManager::ConnectionManager(std::string port)
     : sock{SOCK_STREAM, POLLIN} {
@@ -13,8 +13,6 @@ PeerManager &mgr, std::unordered_map<unsigned int, PeerInfo> idMap) {
   if (sock.checkEvent()) {
     sockaddr_storage reqAddr;
     unsigned int     size = sizeof reqAddr;
-
-    std::cout << "Accepting an incoming request !!\n";
 
     int newfd = accept(sock.getfd(), (sockaddr *)&reqAddr, &size);
 
