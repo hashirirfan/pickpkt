@@ -1,4 +1,5 @@
 #include "finder.hpp"
+#include "peer.hpp"
 
 #include <sstream>
 
@@ -7,9 +8,9 @@ Finder::Finder(std::string port) : sock{SOCK_DGRAM, POLLIN} {
   sock.bindSock(port.c_str());
 }
 
-std::unordered_map<unsigned int, std::string>
+std::unordered_map<unsigned int, PeerInfo>
 Finder::findOthers(unsigned int myID) {
-  std::unordered_map<unsigned int, std::string> vec;
+  std::unordered_map<unsigned int, PeerInfo> vec;
 
   while (sock.checkEvent()) {
 
@@ -28,16 +29,36 @@ Finder::findOthers(unsigned int myID) {
         if (token.size() <= 1 || !std::isdigit(token.at(1)))
           continue;
 
-        unsigned int peer_id = stoul(token);
-        if (peer_id != myID) {
-          char buff[24]{};
-          inet_ntop(senderAddr.ss_family,
-                    &((sockaddr_in *)&senderAddr)->sin_addr, buff,
-                    sizeof buff - 1);
-          vec.insert({peer_id, buff});
-        }
+        PeerInfo info{extractInfo(token, senderAddr)};
+
+        if (info.id != myID)
+          vec.insert({info.id, info});
       }
   }
 
   return vec;
+}
+
+// Helper func, to be only called for valid token containing "node_id,name"
+PeerInfo Finder::extractInfo(std::string token, sockaddr_storage addr) {
+  std::stringstream tok{token};
+  PeerInfo          info;
+
+  for (std::string part; std::getline(tok, part, ',');) {
+    if (std::isdigit(part.at(0)) &&
+        part.length() == 6) // Our peer_id is only 6 digits
+    {
+      info.id = std::stoul(part);
+    } else { // When both conditions fail it must be name
+      info.name = part;
+    }
+  }
+
+  char buff[24]{};
+  inet_ntop(addr.ss_family, &((sockaddr_in *)&addr)->sin_addr, buff,
+            sizeof buff - 1);
+
+  info.address = buff;
+
+  return info;
 }
