@@ -51,7 +51,7 @@ public:
 class BinaryFile : public File {
 public:
     explicit BinaryFile(const std::filesystem::path& path);
-Change getChange()const  override  ;
+Change getChange(const bool&)const  override  ;
     virtual void   setChange(const Change&) override;   // writes to path_
 };
 
