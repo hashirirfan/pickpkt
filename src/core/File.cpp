@@ -99,9 +99,10 @@ File::~File() = default;
 
 
 
-Change File::getChange()const  { return Change{.kind = ChangeKind::FULL, .payload_bytes = file_helpers::readRaw(file_name)}; }
-Change BinaryFile::getChange() const {
-    return {};
+Change File::getChange(const bool &normal)const  { return Change{.kind = ChangeKind::FULL, .payload_bytes = file_helpers::readRaw(file_name)}; }
+Change BinaryFile::getChange(const bool &normal) const {
+    const std::string current = file_helpers::readRaw(file_name);
+    return Change{ChangeKind::FULL, 0, file_name.filename().string(), current};
 }
 Change TextFile::getChange() const {
     const std::string current = file_helpers::readRaw(file_name);
