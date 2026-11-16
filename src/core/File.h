@@ -40,7 +40,7 @@ public:
 
     virtual ~File();
 
-    virtual Change getChange() const; // return update made to file
+    virtual Change getChange(const bool &) const; // return update made to file
     virtual void   setChange(const Change&) = 0;   // writes to path_
     FileType getFileType() const;
     const std::filesystem::path& getPath() const { return file_name; }
@@ -59,7 +59,7 @@ Change getChange(const bool&)const  override  ;
 class TextFile : public File {
 public:
     explicit TextFile(const std::filesystem::path& path);
-    Change getChange() const override;
+    Change getChange(const bool&) const override;
     bool isNewFile()const ;
     virtual void   setChange(const Change&) override;   // writes to path_
 };
