@@ -106,7 +106,7 @@ Change BinaryFile::getChange(const bool &normal) const {
 }
 Change TextFile::getChange(const bool & normal ) const {
     const std::string current = file_helpers::readRaw(file_name);
-   if (isNewFile()) {
+   if (isNewFile() || !normal) {
        return Change{ChangeKind::FULL, 0, file_name.filename().string(), current};
    }
   const   std::filesystem::path snapshotPath = file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
