@@ -11,15 +11,12 @@ std::string applyUnifiedDiff(const std::vector<std::string>& baseLines, const st
     std::string line;
     std::vector<std::string> result;
     size_t baseIdx = 0;
+    bool inHunk = false;
 
     while (std::getline(diffStream, line)) {
-        // Skip headers
-        if (line.rfind("---", 0) == 0 || line.rfind("+++", 0) == 0 || line.empty()) {
-            continue;
-        }
-
-        // Parse hunk header: @@ -start,len +start,len @@
+        // Parse hunk header
         if (line.rfind("@@", 0) == 0) {
+            inHunk = true;
             size_t minusPos = line.find('-');
             size_t commaPos = line.find(',', minusPos);
             size_t spacePos = line.find(' ', commaPos);
@@ -33,15 +30,15 @@ std::string applyUnifiedDiff(const std::vector<std::string>& baseLines, const st
                 oldStart = std::stoul(line.substr(minusPos + 1, space - minusPos - 1));
             }
 
-            // oldStart is 1-based in the diff, convert to 0-based
             size_t targetIdx = oldStart > 0 ? oldStart - 1 : 0;
-
-            // Copy unchanged lines between hunks
             while (baseIdx < targetIdx && baseIdx < baseLines.size()) {
                 result.push_back(baseLines[baseIdx++]);
             }
             continue;
         }
+
+        // Skip headers/junk before the first hunk
+        if (!inHunk) continue;
 
         // Handle actual lines
         if (!line.empty()) {
@@ -56,12 +53,10 @@ std::string applyUnifiedDiff(const std::vector<std::string>& baseLines, const st
         }
     }
 
-    // Copy any remaining lines at the end
     while (baseIdx < baseLines.size()) {
         result.push_back(baseLines[baseIdx++]);
     }
 
-    // Re-join with newlines
     std::string out;
     for (size_t i = 0; i < result.size(); ++i) {
         out += result[i];

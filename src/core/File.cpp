@@ -111,7 +111,6 @@ Change TextFile::getChange(const bool & normal ) const {
        return Change{ChangeKind::FULL, 0, file_name.filename().string(), current};
    }
   const   std::filesystem::path snapshotPath = file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
-    uint32_t snapshotHash = crcFile(snapshotPath);
     const std::string snapshot = file_helpers::readRaw(snapshotPath);
     uint32_t snapshotHash = CRC::Calculate(snapshot.data(), snapshot.size(), CRC::CRC_32());
     if (snapshot == current)
@@ -187,3 +186,4 @@ void TextFile::saveSnapshot() const {
     std::filesystem::path snapshotPath = file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
     file_helpers::writeAtomic(snapshotPath, file_helpers::readRaw(file_name));
 }
+
