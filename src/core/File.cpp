@@ -103,8 +103,7 @@ Change File::getChange(const bool &normal)const {
     return Change{ChangeKind::FULL, 0, file_name.filename().string(), file_helpers::readRaw(file_name)};
 }
 Change BinaryFile::getChange(const bool &normal) const {
-    const std::string current = file_helpers::readRaw(file_name);
-    return Change{ChangeKind::FULL, 0, file_name.filename().string(), current};
+    return File::getChange(normal);
 }
 Change TextFile::getChange(const bool & normal ) const {
     const std::string current = file_helpers::readRaw(file_name);
