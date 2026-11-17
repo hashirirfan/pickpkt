@@ -103,10 +103,13 @@ std::filesystem::path RootMGR::defaultRootDirPath() {
 
 
 
-File* RootMGR::getOrCreate(const std::filesystem::path& path) {
+File* RootMGR::getOrCreate(const std::filesystem::path& path, const bool fetchOnly ) {
     for (const auto& f : file_Queue)
         if (f->getPath() == path) return f.get();
 
+    if (fetchOnly) { //in case of MISMATCH request
+        return nullptr;
+    }
     std::error_code ec;
     if (!std::filesystem::is_regular_file(path, ec)) return nullptr;
 
@@ -117,4 +120,11 @@ File* RootMGR::getOrCreate(const std::filesystem::path& path) {
     return file_Queue.back().get();
 }
 
-
+const std::vector<Change>& RootMGR::ReqChanges(std::vector <std::string>& files  ) {
+    std::vector<Change> changes;
+    for (const auto& f : files) {
+        if (File * temp = getOrCreate(f))
+        changes.push_back(temp->getChange(false));
+    }
+        return changes;
+}
