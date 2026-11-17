@@ -183,6 +183,7 @@ bool TextFile::isNewFile() const {
 }
 
 
-void BinaryFile::setChange(const Change &) {
-
+void TextFile::saveSnapshot() const {
+    std::filesystem::path snapshotPath = file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
+    file_helpers::writeAtomic(snapshotPath, file_helpers::readRaw(file_name));
 }
