@@ -49,7 +49,7 @@ PeerMan::PeerMan(const std::string &PID) :peer_ID(PID) {
         }
 
         // 4. Hash Check, the peer's base matches the sender's snapshot
-        uint32_t currentHash = crcFile(targetPath);
+        uint32_t currentHash = file_helpers::crcFile(targetPath);
         if (change.hash != currentHash) {
             throw std::runtime_error("updateChange: hash mismatch (out of sync) for: " + targetPath.string());
         }
