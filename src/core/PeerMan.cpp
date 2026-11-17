@@ -6,7 +6,7 @@
 #include <filesystem>
 // #include "File.h"
 #include "File.h"
-#include "diffPatch.cpp"
+#include "diffPatch.h"
 #include <stdexcept>
 #include <cstdint>
 
