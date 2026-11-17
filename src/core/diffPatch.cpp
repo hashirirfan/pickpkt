@@ -6,7 +6,6 @@
 #include <sstream>
 #include <stdexcept>
 
-// A minimal, dependency-free unified diff applier
 std::string applyUnifiedDiff(const std::vector<std::string>& baseLines, const std::string& diffText) {
     std::istringstream diffStream(diffText);
     std::string line;
