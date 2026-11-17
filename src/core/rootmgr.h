@@ -25,7 +25,7 @@ private:
     void scanDirectory();
     bool contains(const std::filesystem::path& path) const;
     void addIfNew(const std::filesystem::path& path);
-    File* getOrCreate(const std::filesystem::path& path);  // existing, newly created, or nullptr
+    File* getOrCreate(const std::filesystem::path&,const bool fetchOnly = false );  // existing, newly created, or nullptr
 
 
 public:
