@@ -113,6 +113,7 @@ Change TextFile::getChange(const bool & normal ) const {
   const   std::filesystem::path snapshotPath = file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
     uint32_t snapshotHash = crcFile(snapshotPath);
     const std::string snapshot = file_helpers::readRaw(snapshotPath);
+    uint32_t snapshotHash = CRC::Calculate(snapshot.data(), snapshot.size(), CRC::CRC_32());
     if (snapshot == current)
     return Change{ChangeKind::PATCH, snapshotHash, file_name.filename().string(), {}};
 
