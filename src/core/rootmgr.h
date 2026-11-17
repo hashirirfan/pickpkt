@@ -38,7 +38,7 @@ public:
     void update();
 //    void updateQueue();
     const std::vector<Change>& changes() const { return ChangeQueue; }
-
+    const std::vector<Change>& ReqChanges(std::vector <std::string> files  );
 
     const std::vector<std::unique_ptr<File>>& files() const { return file_Queue; }
 };
