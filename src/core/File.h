@@ -61,7 +61,6 @@ public:
     explicit TextFile(const std::filesystem::path& path);
     Change getChange(const bool&) const override;
     bool isNewFile()const ;
-    virtual void   setChange(const Change&) override;   // writes to path_
 };
 
 uint32_t crcFile(const std::filesystem::path& path);
