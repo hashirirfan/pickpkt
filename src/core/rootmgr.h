@@ -25,7 +25,7 @@ private:
     void scanDirectory();
     bool contains(const std::filesystem::path& path) const;
     void addIfNew(const std::filesystem::path& path);
-    File* getOrCreate(const std::filesystem::path& path);  // existing, newly created, or nullptr
+    File* getOrCreate(const std::filesystem::path&,const bool fetchOnly = false );  // existing, newly created, or nullptr
 
 
 public:
@@ -38,7 +38,7 @@ public:
     void update();
 //    void updateQueue();
     const std::vector<Change>& changes() const { return ChangeQueue; }
-
+    const std::vector<Change>& ReqChanges(std::vector <std::string> & );
 
     const std::vector<std::unique_ptr<File>>& files() const { return file_Queue; }
 };

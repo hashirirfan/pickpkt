@@ -28,7 +28,7 @@ namespace file_helpers { //getChange helpers
             if (c == '\n') { lines.push_back(cur); cur.clear(); }
             else cur.push_back(c);
         }
-        if (!cur.empty()) lines.push_back(cur);  // last line without trailing \n
+        lines.push_back(cur);
         return lines;
     }
 
@@ -99,18 +99,20 @@ File::~File() = default;
 
 
 
-Change File::getChange()const  { return Change{.kind = ChangeKind::FULL, .payload_bytes = file_helpers::readRaw(file_name)}; }
-Change BinaryFile::getChange() const {
-    return {};
+Change File::getChange(const bool &normal)const {
+    return Change{ChangeKind::FULL, 0, file_name.filename().string(), file_helpers::readRaw(file_name)};
 }
-Change TextFile::getChange() const {
+Change BinaryFile::getChange(const bool &normal) const {
+    return File::getChange(normal);
+}
+Change TextFile::getChange(const bool & normal ) const {
     const std::string current = file_helpers::readRaw(file_name);
-   if (isNewFile()) {
+   if (isNewFile() || !normal) {
        return Change{ChangeKind::FULL, 0, file_name.filename().string(), current};
    }
   const   std::filesystem::path snapshotPath = file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
-    uint32_t snapshotHash = crcFile(snapshotPath);
     const std::string snapshot = file_helpers::readRaw(snapshotPath);
+    uint32_t snapshotHash = CRC::Calculate(snapshot.data(), snapshot.size(), CRC::CRC_32());
     if (snapshot == current)
     return Change{ChangeKind::PATCH, snapshotHash, file_name.filename().string(), {}};
 
@@ -180,6 +182,8 @@ bool TextFile::isNewFile() const {
 }
 
 
-void BinaryFile::setChange(const Change &) {
-
+void TextFile::saveSnapshot() const {
+    std::filesystem::path snapshotPath = file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
+    file_helpers::writeAtomic(snapshotPath, file_helpers::readRaw(file_name));
 }
+

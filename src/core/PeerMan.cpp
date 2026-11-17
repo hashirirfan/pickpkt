@@ -6,7 +6,7 @@
 #include <filesystem>
 // #include "File.h"
 #include "File.h"
-#include "diffPatch.cpp"
+#include "diffPatch.h"
 #include <stdexcept>
 #include <cstdint>
 
@@ -49,7 +49,7 @@ PeerMan::PeerMan(const std::string &PID) :peer_ID(PID) {
         }
 
         // 4. Hash Check, the peer's base matches the sender's snapshot
-        uint32_t currentHash = crcFile(targetPath);
+        uint32_t currentHash = file_helpers::crcFile(targetPath);
         if (change.hash != currentHash) {
             throw std::runtime_error("updateChange: hash mismatch (out of sync) for: " + targetPath.string());
         }
