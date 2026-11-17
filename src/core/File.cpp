@@ -28,7 +28,7 @@ namespace file_helpers { //getChange helpers
             if (c == '\n') { lines.push_back(cur); cur.clear(); }
             else cur.push_back(c);
         }
-        if (!cur.empty()) lines.push_back(cur);  // last line without trailing \n
+        lines.push_back(cur);
         return lines;
     }
 
