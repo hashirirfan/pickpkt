@@ -120,7 +120,7 @@ File* RootMGR::getOrCreate(const std::filesystem::path& path, const bool fetchOn
     return file_Queue.back().get();
 }
 
-const std::vector<Change>& RootMGR::ReqChanges(std::vector <std::string>& files  ) {
+const std::vector<Change> RootMGR::ReqChanges(std::vector <std::string>& files  ) {
     std::vector<Change> changes;
     for (const auto& f : files) {
         if (File * temp = getOrCreate(f))
