@@ -11,6 +11,16 @@ unsigned int Peer::getID() const { return peer_id; }
 std::string  Peer::getName() const { return name; }
 std::string  Peer::getAddress() const { return address; }
 
+std::string &Peer::getBuff() { return buff; }
+
+void Peer::updateBuff() {
+  std::string data;
+  data = recvMsg();
+  buff.append(data);
+}
+
+void Peer::clearBuff(unsigned long int loc) { buff.erase(0, loc); };
+
 void Peer::sendMsg(std::string msg) {
   std::cout << sock.sendData(msg.data(), msg.size()) << "\n";
 }
@@ -64,22 +74,48 @@ std::vector<unsigned int> PeerManager::getPeerIDs() const {
   return list;
 }
 
-bool PeerManager::sendMessage(unsigned int peer_id, std::string msg) {
-  for (Peer &p : peerList) {
-    if (p.getID() == peer_id) {
-      p.sendMsg(msg);
-      return true;
-    }
+int PeerManager::getPeer(unsigned int peer_id) {
+  for (unsigned int i = 0; i < peerList.size(); i++) {
+    if (peerList[i].getID() == peer_id)
+      return i;
   }
-  return false;
+
+  return -1;
 }
 
-std::string PeerManager::recvMessage(unsigned int peer_id) {
-  for (Peer &p : peerList) {
-    if (p.getID() == peer_id) {
-      return p.recvMsg();
-    }
-  }
+bool PeerManager::sendMessage(unsigned int peer_id, std::string msg) {
+  int index = getPeer(peer_id);
 
-  return {};
+  if (index == -1)
+    return false;
+
+  peerList[index].sendMsg(msg);
+  return true;
+}
+
+void PeerManager::recvMessage(unsigned int peer_id) {
+  int index = getPeer(peer_id);
+
+  if (index == -1)
+    return;
+
+  peerList[index].updateBuff();
+}
+
+std::string PeerManager::getPeerBuff(unsigned int peer_id) {
+  int index = getPeer(peer_id);
+
+  if (index == -1)
+    return "";
+
+  return peerList[index].getBuff();
+}
+
+void PeerManager::clearPeerBuff(unsigned int peer_id, unsigned long int loc) {
+  int index = getPeer(peer_id);
+
+  if (index == -1)
+    return;
+
+  peerList[index].clearBuff(loc);
 }

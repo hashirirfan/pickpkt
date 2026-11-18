@@ -3,7 +3,6 @@
 #include <poll.h>
 #include <stdexcept>
 #include <string.h>
-#include <vector>
 
 static addrinfo *setUpAddrInfo(const char *ip, const char *port, int sockType) {
   addrinfo *results{nullptr};

@@ -39,14 +39,9 @@ void NetworkManger::handleNetwork() {
     }
   }
 
-#ifdef PEER_MAP
-  std::cout << "Outside Peer Map : ";
-  std::cout << ips.size() << "\n";
-  for (const auto &[peer_id, peer] : ips) {
-    std::cout << "name: " << peer.name << " id: " << peer.id
-              << " addr: " << peer.address << "\n";
+  for (Peer &p : peerList) {
+    p.updateBuff();
   }
-#endif
 
   tcpMan.acceptCon(*this, ips);
 }
@@ -61,6 +56,7 @@ void NetworkManger::sendChanges(const std::vector<Change> &queue) {
 
     long unsigned int nameBytes{c.file_name.size()};
     long unsigned int dataBytes{c.payload_bytes.size()};
+    // totalBytes excluding the header, hash and kind which make about 21 bytes
     long unsigned int totalBytes{nameBytes + dataBytes};
 
     // Writing header in the stream
@@ -86,16 +82,18 @@ void NetworkManger::sendChanges(const std::vector<Change> &queue) {
   }
 }
 
-// BUG: In case of partial data, we are not retaining the partial data unless we
-// receive the other part
-// TODO: So, we have to create a separate dataBuff for each peer
 std::vector<Change> NetworkManger::recvChanges(unsigned int peer_id) {
   std::vector<Change> queue{};
-  std::string         rawData{recvMessage(peer_id)};
-  unsigned long int   offset{};
+  std::string         rawData{getPeerBuff(peer_id)};
+
+  std::cout << "Starting buffer size: " << rawData.size() << "\n";
+  unsigned long int offset{};
+  unsigned long int prevOff{};
 
   while (offset < rawData.size()) {
-    Change            c;
+    Change c;
+
+    // totalBytes excluding the header, hash and kind which make about 21 bytes
     unsigned long int totalBytes{};
     unsigned long int dataBytes{};
 
@@ -109,7 +107,7 @@ std::vector<Change> NetworkManger::recvChanges(unsigned int peer_id) {
     memcpy(&dataBytes, rawData.data() + offset, 8);
     offset += 8;
 
-    if (rawData.size() < 16 + totalBytes) // Data part is incomplete
+    if (rawData.size() - offset < 16 + totalBytes) // Data part is incomplete
       return queue;
 
     memcpy(&c.kind, rawData.data() + offset, 1);
@@ -124,6 +122,10 @@ std::vector<Change> NetworkManger::recvChanges(unsigned int peer_id) {
     offset += dataBytes;
 
     queue.push_back(c);
+    // Remove the parsed change from the buff
+    clearPeerBuff(peer_id, offset - prevOff);
+
+    prevOff = offset;
   }
 
   return queue;
