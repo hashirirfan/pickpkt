@@ -1,12 +1,9 @@
 #include "net.hpp"
 
-#include <cstring>
 #include <iomanip>
-#include <ios>
 #include <iostream>
 #include <sstream>
 #include <sys/random.h>
-#include <type_traits>
 #include <vector>
 
 #include <string.h>

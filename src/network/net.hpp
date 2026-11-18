@@ -5,14 +5,6 @@
 #include "peer.hpp"
 #include <vector>
 
-enum class ChangeKind : char { FULL, PATCH };
-struct Change {
-  ChangeKind  kind;
-  uint32_t    hash;
-  std::string file_name;
-  std::string payload_bytes;
-};
-
 class NetworkManger : public PeerManager {
 public:
   NetworkManger(std::string name);

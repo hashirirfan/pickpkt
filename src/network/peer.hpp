@@ -1,6 +1,8 @@
 #pragma once
 
+#include "../core/File.h"
 #include "sock.hpp"
+
 #include <string>
 #include <vector>
 
@@ -30,7 +32,8 @@ private:
   std::string  name;
   std::string  address;
   std::string  buff; // Buffer that stores the incoming data before processing
-  Socket       sock;
+  std::vector<Change> incomingChangeQueue;
+  Socket              sock;
 };
 
 // The base class for NetworkManager
