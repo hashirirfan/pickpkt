@@ -2,7 +2,9 @@
 
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <sys/random.h>
+#include <vector>
 
 static unsigned int genNodeID() {
   unsigned int num;
@@ -12,7 +14,9 @@ static unsigned int genNodeID() {
 }
 
 NetworkManger::NetworkManger(std::string name)
-    : node_id{genNodeID()}, node_name{name} {}
+    : node_id{genNodeID()}, node_name{name} {
+  std::cout << "Node -> " << node_id << "\n";
+}
 
 void NetworkManger::handleNetwork() {
   announcePresence();
@@ -22,22 +26,103 @@ void NetworkManger::handleNetwork() {
 
   for (const auto &[peer_id, info] : ips) {
     if (node_id < peer_id &&
-        !peers.alreadyConnected(
+        !alreadyConnected(
         info.address)) { // The less condition prevents duplication
       std::cout << "Trying to connect with: " << info.address << "\n";
-      if (!tcpMan.sendRequest(info, peers))
+      if (!tcpMan.sendRequest(info, *this))
         std::cout << "Connection failed: " << info.address << "\n";
     }
   }
 
-  tcpMan.acceptCon(peers, ips);
-  peers.display();
+  for (Peer &p : peerList) {
+    p.updateBuff();
+  }
+
+  tcpMan.acceptCon(*this, ips);
 }
 
-int NetworkManger::getPeerCount() const { return peers.getCount(); }
+void NetworkManger::sendChanges(const std::vector<Change> &queue) {
+  for (const Change &c : queue) {
+    std::ostringstream stream(std::ios::binary);
 
-bool NetworkManger::send(unsigned int peer, std::string msg) {
-  return peers.sendMessage(peer, msg);
+    long unsigned int nameBytes{c.file_name.size()};
+    long unsigned int dataBytes{c.payload_bytes.size()};
+    // totalBytes excluding the header, hash and kind which make about 21 bytes
+    long unsigned int totalBytes{nameBytes + dataBytes + 5};
+
+    // Writing header in the stream
+    // Only writing data size and total size as the other can be calculated on
+    // runtime
+    stream.write(reinterpret_cast<const char *>(&totalBytes), 8);
+    stream.write(reinterpret_cast<const char *>(&dataBytes), 8);
+
+    const auto kind = static_cast<std::underlying_type_t<ChangeKind>>(c.kind);
+    stream.write(reinterpret_cast<const char *>(&kind), 1);
+    stream.write(reinterpret_cast<const char *>(&c.hash), 4);
+    stream.write(c.file_name.data(), c.file_name.size());
+    stream.write(c.payload_bytes.data(), c.payload_bytes.size());
+
+    const auto peerList = getPeerIDs();
+
+    std::string finalData{stream.str()};
+
+    // Send the Change to every connected peer
+    for (unsigned int peer_id : peerList) {
+      sendMessage(peer_id, finalData);
+    }
+  }
+}
+
+void NetworkManger::sendRequests(const std::vector<std::string> &files,
+                                 unsigned int                    peer_id) {
+  for (const std::string &name : files) {
+
+    std::ostringstream stream(std::ios::binary);
+
+    long unsigned int nameBytes{name.size()};
+    // dataBytes is set to 0, so to differ from "Change"
+    long unsigned int dataBytes{0}; // Sign of MISMATCH req
+    long unsigned int totalBytes{nameBytes};
+
+    // Header
+    stream.write(reinterpret_cast<const char *>(&totalBytes), 8);
+    stream.write(reinterpret_cast<const char *>(&dataBytes), 8);
+
+    // name of requested file
+    stream.write(name.data(), name.size());
+
+    std::string finalData{stream.str()};
+
+    // This request must go only to the peer whose file hash was not
+    // matched
+    sendMessage(peer_id, finalData);
+  }
+}
+
+std::vector<Change> NetworkManger::getChanges(unsigned int peer_id) {
+  int index = getPeer(peer_id);
+
+  if (index == -1)
+    return {};
+
+  peerList[index].parseBuff();
+
+  std::vector<Change> temp = peerList[index].getChangeQueue();
+  peerList[index].resetChangeQueue(); // i.e taking Change out the queue
+  return temp;
+}
+
+std::vector<std::string> NetworkManger::getRequests(unsigned int peer_id) {
+  int index = getPeer(peer_id);
+
+  if (index == -1)
+    return {};
+
+  peerList[index].parseBuff();
+  std::vector<std::string> temp = peerList[index].getRequests();
+  peerList[index].resetRequests(); // i.e taking Requests out the queue
+
+  return temp;
 }
 
 void NetworkManger::announcePresence() {

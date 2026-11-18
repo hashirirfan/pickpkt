@@ -100,19 +100,19 @@ bool Socket::isConnected() {
   return true;
 }
 
-bool Socket::sendData(const void *data, unsigned int bytes) {
-  return send(fd, data, bytes, 0) != 0;
+unsigned long int Socket::sendData(const void *data, unsigned int bytes) {
+  return send(fd, data, bytes, 0);
 }
 
-void *Socket::recvData() {
-  void *data{};
+std::string Socket::recvData() {
+  std::string data{};
+
   if (checkEvent()) {
     char buffer[512]{0};
     int  bytes = recv(fd, buffer, sizeof buffer, 0);
 
-    if (bytes) {
-      data = malloc(bytes);
-      memcpy(data, buffer, bytes);
+    if (bytes > 0) {
+      data.assign(buffer, bytes);
     }
   }
 

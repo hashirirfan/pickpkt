@@ -1,6 +1,9 @@
 #include "peer.hpp"
 
 #include <iostream>
+#include <string.h>
+#include <string>
+#include <vector>
 
 Peer::Peer(unsigned int id, std::string source, int fd, std::string addr)
     : peer_id{id}, name{source}, address{addr}, sock{fd} {};
@@ -9,18 +12,90 @@ unsigned int Peer::getID() const { return peer_id; }
 std::string  Peer::getName() const { return name; }
 std::string  Peer::getAddress() const { return address; }
 
-void Peer::sendMsg(std::string msg) { sock.sendData(msg.c_str(), msg.size()); }
-std::string Peer::recvMsg() {
-  char *data = (char *)sock.recvData();
-  if (!data) {
-    return "";
-  }
+std::vector<Change> Peer::getChangeQueue() const { return incomingChangeQueue; }
+std::vector<std::string> Peer::getRequests() const { return incomingRequests; }
 
-  std::string str{data};
-  free(data);
+void Peer::resetChangeQueue() { incomingChangeQueue.clear(); }
 
-  return str;
+void Peer::resetRequests() { incomingRequests.clear(); }
+
+void Peer::updateBuff() {
+  std::string data;
+  data = recvMsg();
+  buff.append(data);
 }
+
+void Peer::clearBuff(unsigned long int loc) { buff.erase(0, loc); };
+
+void Peer::extractChange(Change &c, std::string &tempBuff,
+                         unsigned long int &offset,
+                         unsigned long int  totalBytes,
+                         unsigned long      dataBytes) {
+  memcpy(&c.kind, tempBuff.data() + offset, 1);
+  offset += 1;
+
+  memcpy(&c.hash, tempBuff.data() + offset, 4);
+  offset += 4;
+
+  // 5 -> Size of hash and kind
+  c.file_name.assign(tempBuff.data() + offset, totalBytes - dataBytes - 5);
+  offset += (totalBytes - dataBytes - 5);
+  c.payload_bytes.assign(tempBuff.data() + offset, dataBytes);
+  offset += dataBytes;
+}
+
+void Peer::extractReq(std::string &name, std::string &tempBuff,
+                      unsigned long int &offset, unsigned long int totalBytes) {
+
+  name.assign(tempBuff.data() + offset, totalBytes);
+  offset += (totalBytes);
+}
+
+void Peer::parseBuff() {
+
+  std::string       tempBuff{buff};
+  unsigned long int offset{};
+  unsigned long int prevOff{};
+
+  while (offset < tempBuff.size()) {
+    // totalBytes excluding the header, hash and kind which make about 21 bytes
+    unsigned long int totalBytes{};
+    unsigned long int dataBytes{};
+
+    if (tempBuff.size() < 16 + offset) // Incomplete header
+      return;
+
+    // Extract the header information
+    memcpy(&totalBytes, tempBuff.data() + offset, 8);
+    offset += 8;
+
+    memcpy(&dataBytes, tempBuff.data() + offset, 8);
+    offset += 8;
+
+    if (tempBuff.size() - offset < totalBytes) // Data part is incomplete
+      return;
+
+    if (dataBytes) { // Change struct parsing
+      Change c;
+      extractChange(c, tempBuff, offset, totalBytes, dataBytes);
+      incomingChangeQueue.push_back(c);
+
+    } else { // MISMATCH request
+      std::string name;
+      extractReq(name, tempBuff, offset, totalBytes);
+      incomingRequests.push_back(name);
+    }
+
+    // Remove the parsed change from the buff
+    clearBuff(offset - prevOff);
+
+    prevOff = offset;
+  }
+}
+
+void Peer::sendMsg(std::string msg) { sock.sendData(msg.data(), msg.size()); }
+
+std::string Peer::recvMsg() { return sock.recvData(); }
 
 void PeerManager::newPeer(unsigned int id, std::string source, int fd,
                           std::string addr) {
@@ -33,7 +108,7 @@ void PeerManager::display() {
   std::cout << "__________________Connected_________________________\n";
   for (Peer &p : peerList) {
     std::cout << p.getID() << " |" << p.getAddress() << " : " << p.getName()
-              << " | " << p.recvMsg() << " |\n";
+              << " |\n";
   }
 
   std::cout << "____________________________________________________\n";
@@ -58,14 +133,69 @@ bool PeerManager::alreadyConnected(unsigned int id) {
   return false;
 }
 
-int PeerManager::getCount() const { return peerList.size(); }
+int PeerManager::getPeerCount() const { return peerList.size(); }
+
+std::vector<unsigned int> PeerManager::getPeerIDs() const {
+  std::vector<unsigned int> list;
+
+  for (const Peer &p : peerList) {
+    list.push_back(p.getID());
+  }
+
+  return list;
+}
+
+int PeerManager::getPeer(unsigned int peer_id) const {
+  for (unsigned int i = 0; i < peerList.size(); i++) {
+    if (peerList[i].getID() == peer_id)
+      return i;
+  }
+
+  return -1;
+}
 
 bool PeerManager::sendMessage(unsigned int peer_id, std::string msg) {
-  for (Peer &p : peerList) {
-    if (p.getID() == peer_id) {
-      p.sendMsg(msg);
-      return true;
-    }
-  }
-  return false;
+  int index = getPeer(peer_id);
+
+  if (index == -1)
+    return false;
+
+  peerList[index].sendMsg(msg);
+  return true;
+}
+
+void PeerManager::recvMessage(unsigned int peer_id) {
+  int index = getPeer(peer_id);
+
+  if (index == -1)
+    return;
+
+  peerList[index].updateBuff();
+}
+
+void PeerManager::clearPeerBuff(unsigned int peer_id, unsigned long int loc) {
+  int index = getPeer(peer_id);
+
+  if (index == -1)
+    return;
+
+  peerList[index].clearBuff(loc);
+}
+
+void PeerManager::resetChangeQueue(unsigned int peer_id) {
+  int index = getPeer(peer_id);
+
+  if (index == -1)
+    return;
+
+  peerList[index].resetChangeQueue();
+}
+
+void PeerManager::resetRequests(unsigned int peer_id) {
+  int index = getPeer(peer_id);
+
+  if (index == -1)
+    return;
+
+  peerList[index].resetRequests();
 }

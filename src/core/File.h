@@ -21,7 +21,7 @@ namespace file_helpers {
 }
 
 enum class FileType { UNKNOWN = 0, BINARY, TEXT };
-enum class ChangeKind {FULL, PATCH};
+enum class ChangeKind: char {FULL, PATCH};
 struct Change {
     ChangeKind kind;
     uint32_t hash;

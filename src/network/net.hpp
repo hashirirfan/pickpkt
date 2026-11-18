@@ -3,22 +3,29 @@
 #include "connmgr.hpp"
 #include "finder.hpp"
 #include "peer.hpp"
+#include <vector>
 
-class NetworkManger {
+class NetworkManger : public PeerManager {
 public:
   NetworkManger(std::string name);
 
   void handleNetwork();
-  int  getPeerCount() const;
 
   bool send(unsigned int peer, std::string msg);
+  void sendChanges(const std::vector<Change> &queue);
+  void
+  sendRequests(const std::vector<std::string> &files,
+               unsigned int peer_id); // Also has to know which peer to request
+
+  // Both funcs also request the peer to parse its buffer
+  std::vector<Change>      getChanges(unsigned int peer_id);
+  std::vector<std::string> getRequests(unsigned int peer_id);
 
 private:
   unsigned int      node_id; // To identify each device
   std::string       node_name;
   Finder            peerLocator{"7050"};
   ConnectionManager tcpMan{"7040"};
-  PeerManager       peers;
 
   void announcePresence();
 };

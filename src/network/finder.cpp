@@ -14,7 +14,6 @@ Finder::findOthers(unsigned int myID) {
 
   while (sock.checkEvent()) {
 
-    // std::cout << "Started Finding !!\n";
     sockaddr_storage senderAddr;
     unsigned int     size = sizeof(senderAddr);
     char             buffer[128];
@@ -26,7 +25,7 @@ Finder::findOthers(unsigned int myID) {
 
     if (bytes)
       for (std::string token; std::getline(stream, token, '/');) {
-        if (token.size() <= 1 || !std::isdigit(token.at(1)))
+        if (token.size() <= 1 || !std::isdigit(token.at(0)))
           continue;
 
         PeerInfo info{extractInfo(token, senderAddr)};
