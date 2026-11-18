@@ -6,8 +6,6 @@
 #include <sys/random.h>
 #include <vector>
 
-#include <string.h>
-
 static unsigned int genNodeID() {
   unsigned int num;
   getrandom(&num, sizeof num, 0);
@@ -45,16 +43,12 @@ void NetworkManger::handleNetwork() {
 
 void NetworkManger::sendChanges(const std::vector<Change> &queue) {
   for (const Change &c : queue) {
-    std::cout << "FileName: " << c.file_name << "\n";
-    std::cout << "Hash: " << c.hash << "\n";
-    std::cout << "Data: " << c.payload_bytes << "\n";
-
     std::ostringstream stream(std::ios::binary);
 
     long unsigned int nameBytes{c.file_name.size()};
     long unsigned int dataBytes{c.payload_bytes.size()};
     // totalBytes excluding the header, hash and kind which make about 21 bytes
-    long unsigned int totalBytes{nameBytes + dataBytes};
+    long unsigned int totalBytes{nameBytes + dataBytes + 5};
 
     // Writing header in the stream
     // Only writing data size and total size as the other can be calculated on
@@ -79,53 +73,56 @@ void NetworkManger::sendChanges(const std::vector<Change> &queue) {
   }
 }
 
-std::vector<Change> NetworkManger::recvChanges(unsigned int peer_id) {
-  std::vector<Change> queue{};
-  std::string         rawData{getPeerBuff(peer_id)};
+void NetworkManger::sendRequests(const std::vector<std::string> &files,
+                                 unsigned int                    peer_id) {
+  for (const std::string &name : files) {
 
-  std::cout << "Starting buffer size: " << rawData.size() << "\n";
-  unsigned long int offset{};
-  unsigned long int prevOff{};
+    std::ostringstream stream(std::ios::binary);
 
-  while (offset < rawData.size()) {
-    Change c;
+    long unsigned int nameBytes{name.size()};
+    // dataBytes is set to 0, so to differ from "Change"
+    long unsigned int dataBytes{0}; // Sign of MISMATCH req
+    long unsigned int totalBytes{nameBytes};
 
-    // totalBytes excluding the header, hash and kind which make about 21 bytes
-    unsigned long int totalBytes{};
-    unsigned long int dataBytes{};
+    // Header
+    stream.write(reinterpret_cast<const char *>(&totalBytes), 8);
+    stream.write(reinterpret_cast<const char *>(&dataBytes), 8);
 
-    if (rawData.size() < 16 + offset) // Incomplete header
-      return queue;
+    // name of requested file
+    stream.write(name.data(), name.size());
 
-    // Extract the header information
-    memcpy(&totalBytes, rawData.data() + offset, 8);
-    offset += 8;
+    std::string finalData{stream.str()};
 
-    memcpy(&dataBytes, rawData.data() + offset, 8);
-    offset += 8;
-
-    if (rawData.size() - offset < 16 + totalBytes) // Data part is incomplete
-      return queue;
-
-    memcpy(&c.kind, rawData.data() + offset, 1);
-    offset += 1;
-
-    memcpy(&c.hash, rawData.data() + offset, 4);
-    offset += 4;
-
-    c.file_name.assign(rawData.data() + offset, totalBytes - dataBytes);
-    offset += (totalBytes - dataBytes);
-    c.payload_bytes.assign(rawData.data() + offset, dataBytes);
-    offset += dataBytes;
-
-    queue.push_back(c);
-    // Remove the parsed change from the buff
-    clearPeerBuff(peer_id, offset - prevOff);
-
-    prevOff = offset;
+    // This request must go only to the peer whose file hash was not
+    // matched
+    sendMessage(peer_id, finalData);
   }
+}
 
-  return queue;
+std::vector<Change> NetworkManger::getChanges(unsigned int peer_id) {
+  int index = getPeer(peer_id);
+
+  if (index == -1)
+    return {};
+
+  peerList[index].parseBuff();
+
+  std::vector<Change> temp = peerList[index].getChangeQueue();
+  peerList[index].resetChangeQueue(); // i.e taking Change out the queue
+  return temp;
+}
+
+std::vector<std::string> NetworkManger::getRequests(unsigned int peer_id) {
+  int index = getPeer(peer_id);
+
+  if (index == -1)
+    return {};
+
+  peerList[index].parseBuff();
+  std::vector<std::string> temp = peerList[index].getRequests();
+  peerList[index].resetRequests(); // i.e taking Requests out the queue
+
+  return temp;
 }
 
 void NetworkManger::announcePresence() {

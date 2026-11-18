@@ -13,8 +13,13 @@ public:
 
   bool send(unsigned int peer, std::string msg);
   void sendChanges(const std::vector<Change> &queue);
+  void
+  sendRequests(const std::vector<std::string> &files,
+               unsigned int peer_id); // Also has to know which peer to request
 
-  std::vector<Change> recvChanges(unsigned int peer_id);
+  // Both funcs also request the peer to parse its buffer
+  std::vector<Change>      getChanges(unsigned int peer_id);
+  std::vector<std::string> getRequests(unsigned int peer_id);
 
 private:
   unsigned int      node_id; // To identify each device
