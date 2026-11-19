@@ -42,7 +42,6 @@ bool ConnectionManager::acceptCon(PeerManager &mgr, Finder &finder,
           break;
         }
       }
-      return false;
     }
 
     mgr.newPeer(peer.id, peer.name, newfd, ipAddr);
