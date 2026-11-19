@@ -1,6 +1,7 @@
 #include "finder.hpp"
 #include "peer.hpp"
 
+#include <iostream>
 #include <sstream>
 
 Finder::Finder(std::string port) : sock{SOCK_DGRAM, POLLIN} {
@@ -22,6 +23,7 @@ Finder::findOthers(unsigned int myID) {
                          (sockaddr *)&senderAddr, &size);
 
     std::stringstream stream{buffer};
+    std::cout << "Received announcement: " << stream.str() << "\n";
 
     if (bytes)
       for (std::string token; std::getline(stream, token, '/');) {

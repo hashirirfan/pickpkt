@@ -38,7 +38,7 @@ void NetworkManger::handleNetwork() {
     p.updateBuff();
   }
 
-  tcpMan.acceptCon(*this, ips);
+  tcpMan.acceptCon(*this, peerLocator, node_id);
 }
 
 void NetworkManger::sendChanges(const std::vector<Change> &queue) {

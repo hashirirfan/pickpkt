@@ -1,5 +1,7 @@
 #include "connmgr.hpp"
+#include "finder.hpp"
 
+#include <iostream>
 #include <stdexcept>
 
 ConnectionManager::ConnectionManager(std::string port)
@@ -8,8 +10,8 @@ ConnectionManager::ConnectionManager(std::string port)
   sock.enableListening(20);
 }
 
-bool ConnectionManager::acceptCon(
-PeerManager &mgr, std::unordered_map<unsigned int, PeerInfo> idMap) {
+bool ConnectionManager::acceptCon(PeerManager &mgr, Finder &finder,
+                                  unsigned int id) {
   if (sock.checkEvent()) {
     sockaddr_storage reqAddr;
     unsigned int     size = sizeof reqAddr;
@@ -28,14 +30,16 @@ PeerManager &mgr, std::unordered_map<unsigned int, PeerInfo> idMap) {
     PeerInfo peer{};
 
     // Finding the requesting peer's info in our map created by UDP Listener
-    for (const auto &[id, info] : idMap) {
-      if (info.address == ipAddr) {
-        peer = info;
-        break;
+    while (!peer.id) {
+      auto map = finder.findOthers(id);
+      for (const auto &[id, info] : map) {
+        if (info.address == ipAddr) {
+          peer = info;
+          break;
+        }
       }
-    }
-    if (!peer.id)
       return false;
+    }
 
     mgr.newPeer(peer.id, peer.name, newfd, ipAddr);
     return true;
