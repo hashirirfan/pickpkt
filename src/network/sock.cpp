@@ -117,7 +117,5 @@ std::string Socket::recvData() {
     }
   }
 
-  std::cout << "Got " << data.size() << " bytes !!\n";
-
   return data;
 }
