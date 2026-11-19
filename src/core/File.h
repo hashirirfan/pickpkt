@@ -10,7 +10,6 @@
 #include <vector>
 #include "CRC.h"
 
-extern std::filesystem::path root_dir;
 namespace file_helpers {
     std::string readRaw(const std::string& path);
     std::vector<std::string> splitLines(const std::string& data) ;
