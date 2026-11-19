@@ -33,6 +33,8 @@ bool ConnectionManager::acceptCon(PeerManager &mgr, Finder &finder,
     while (!peer.id) {
       auto map = finder.findOthers(id);
       for (const auto &[id, info] : map) {
+        std::cout << "Addr1: " << info.address << "\tAddr2: " << ipAddr << "\n";
+        std::cout << std::boolalpha << (info.address == ipAddr) << "\n";
         if (info.address == ipAddr) {
           peer = info;
           break;
