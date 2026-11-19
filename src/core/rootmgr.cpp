@@ -79,7 +79,7 @@ void RootMGR::update() {
         if (!file) continue;                // vanished before we got to it
 
         try {
-            Change c = file->getChange();
+            Change c = file->getChange(true);
             if (c.kind == ChangeKind::PATCH && c.payload_bytes.empty()) continue;  // no-op patch
             ChangeQueue.push_back(std::move(c));
         } catch (const std::runtime_error&) {

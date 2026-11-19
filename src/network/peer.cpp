@@ -145,6 +145,16 @@ std::vector<unsigned int> PeerManager::getPeerIDs() const {
   return list;
 }
 
+std::vector<PeerInfo> PeerManager::getPeers() const {
+  std::vector<PeerInfo> peers;
+
+  for (const Peer &p : peerList) {
+    peers.push_back({p.getID(), p.getName(), p.getAddress()});
+  }
+
+  return peers;
+}
+
 int PeerManager::getPeer(unsigned int peer_id) const {
   for (unsigned int i = 0; i < peerList.size(); i++) {
     if (peerList[i].getID() == peer_id)

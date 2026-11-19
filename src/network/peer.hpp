@@ -63,6 +63,7 @@ public:
   bool alreadyConnected(std::string ip);
   bool alreadyConnected(unsigned int id);
 
+  std::vector<PeerInfo>     getPeers() const;
   int                       getPeerCount() const;
   std::vector<unsigned int> getPeerIDs() const;
 

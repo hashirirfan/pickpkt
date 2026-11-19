@@ -5,8 +5,9 @@ INCLUDE_DIR:=include
 LIB_DIR:=lib
 BUILD_DIR:=bin
 
+CORE_FILES := $(wildcard ${SRC_DIR}/core/*.cpp)
 NETWORK_FILES:=$(wildcard ${SRC_DIR}/network/*.cpp)
-SRC_FILES:=$(wildcard ${SRC_DIR}/*.cpp) ${NETWORK_FILES}
+SRC_FILES:=$(wildcard ${SRC_DIR}/*.cpp) ${CORE_FILES} ${NETWORK_FILES}
 
 BINARY:=${BUILD_DIR}/${NAME}
 RELEASE_BIN:=${BUILD_DIR}/release/${NAME}
