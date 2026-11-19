@@ -14,7 +14,7 @@ int main(int argc, char **argv) {
     return 1;
 
   NetworkManger nMan{argv[1]};
-  RootMGR       rootSyncer{"/home/abdurehman/Projects/pickpkt/test"};
+  RootMGR rootSyncer{"test"};
 
   std::unordered_map<std::string, PeerMan> peerManagers;
 
@@ -32,7 +32,6 @@ int main(int argc, char **argv) {
     }
 
     // Get change queue from RootMGR
-    rootSyncer.update();
     std::vector<Change> changeQueue{rootSyncer.changes()};
     std::cout << "Got " << changeQueue.size() << " changes !!\n";
 

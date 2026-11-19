@@ -3,6 +3,7 @@
 //
 
 #include "rootmgr.h"
+#include "File.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -10,6 +11,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <system_error>
+#include <vector>
 
 RootMGR::RootMGR(const std::filesystem::path &path)
     : root_dir_path(path), watcher(path) {
@@ -46,8 +48,8 @@ void RootMGR::scanDirectory() {
 
 bool RootMGR::contains(const std::filesystem::path &path) const {
   return std::any_of(
-  file_Queue.begin(), file_Queue.end(),
-  [&](const std::unique_ptr<File> &f) { return f->getPath() == path; });
+      file_Queue.begin(), file_Queue.end(),
+      [&](const std::unique_ptr<File> &f) { return f->getPath() == path; });
 }
 
 void RootMGR::addIfNew(const std::filesystem::path &path) {
@@ -117,7 +119,7 @@ std::filesystem::path RootMGR::defaultRootDirPath() {
 // }
 
 File *RootMGR::getOrCreate(const std::filesystem::path &path,
-                           const bool                   fetchOnly) {
+                           const bool fetchOnly) {
   for (const auto &f : file_Queue)
     if (f->getPath() == path)
       return f.get();
@@ -144,4 +146,11 @@ const std::vector<Change> RootMGR::ReqChanges(std::vector<std::string> &files) {
       changes.push_back(temp->getChange(false));
   }
   return changes;
+}
+
+const std::vector<Change> RootMGR::changes() {
+  update();
+  std::vector<Change> temp = ChangeQueue;
+  ChangeQueue.clear();
+  return temp;
 }
