@@ -36,6 +36,7 @@ Finder::findOthers(unsigned int myID) {
       }
   }
 
+  std::cout << "Found: " << vec.size() << " devices !!\n";
   return vec;
 }
 
