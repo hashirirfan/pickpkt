@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <iostream>
 #include <stdexcept>
 #include <system_error>
 
@@ -45,8 +46,8 @@ void RootMGR::scanDirectory() {
 
 bool RootMGR::contains(const std::filesystem::path &path) const {
   return std::any_of(
-      file_Queue.begin(), file_Queue.end(),
-      [&](const std::unique_ptr<File> &f) { return f->getPath() == path; });
+  file_Queue.begin(), file_Queue.end(),
+  [&](const std::unique_ptr<File> &f) { return f->getPath() == path; });
 }
 
 void RootMGR::addIfNew(const std::filesystem::path &path) {
@@ -70,8 +71,10 @@ void RootMGR::update() {
       targets.push_back(p);
   };
 
-  for (const std::filesystem::path &name : watcher.getEvents())
+  for (const std::filesystem::path &name : watcher.getEvents()) {
+    std::cout << "Got event for: " << name << "\n";
     addTarget(root_dir_path / name);
+  }
 
   // Lost events: any file might have changed, so check them all.
   if (watcher.overflowed()) {
@@ -114,7 +117,7 @@ std::filesystem::path RootMGR::defaultRootDirPath() {
 // }
 
 File *RootMGR::getOrCreate(const std::filesystem::path &path,
-                           const bool fetchOnly) {
+                           const bool                   fetchOnly) {
   for (const auto &f : file_Queue)
     if (f->getPath() == path)
       return f.get();
