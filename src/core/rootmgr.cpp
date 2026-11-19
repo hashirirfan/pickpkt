@@ -10,7 +10,7 @@
 #include <system_error>
 
 RootMGR::RootMGR(const std::filesystem::path& path)
-    : root_dir_path(path), watcher(root_dir_path) {
+    : root_dir_path(path), watcher(path) {
     initRoot();
     //initialising to the current state of rootdir
 }
