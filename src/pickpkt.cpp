@@ -34,6 +34,9 @@ int main(int argc, char **argv) {
     // Get change queue from RootMGR
     std::vector<Change> changeQueue{rootSyncer.changes()};
 
+    if (changeQueue.size())
+      std::cout << "Some changes are made !!\n";
+
     // Send the changes
     nMan.sendChanges(changeQueue);
 

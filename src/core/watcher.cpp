@@ -140,7 +140,6 @@ std::vector<std::filesystem::path> Watcher::getEvents() {
         result.push_back(std::move(name));
     }
   }
-  std::cout << "Watcher return size: " << result.size() << "\n";
 
   return result;
 }
