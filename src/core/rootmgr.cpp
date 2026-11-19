@@ -21,8 +21,10 @@ void RootMGR::initRoot() {
   if (!std::filesystem::is_directory(root_dir_path, ec))
     throw std::runtime_error("Not a directory: " + root_dir_path.string());
 
-  if (!std::filesystem::is_directory(root_dir_path / ".pickpkt/self/", ec))
-    std::filesystem::create_directory(root_dir_path / ".pickpkt/self/");
+  if (!std::filesystem::is_directory(root_dir_path / ".pickpkt/self/", ec)) {
+    std::filesystem::create_directory(root_dir_path / ".pickpkt/");
+    std::filesystem::create_directory(root_dir_path / ".pickpkt/self");
+  }
   scanDirectory();
 }
 
