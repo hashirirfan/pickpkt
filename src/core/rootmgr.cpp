@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
 #include <stdexcept>
 #include <system_error>
 
@@ -20,6 +21,8 @@ void RootMGR::initRoot() {
   if (!std::filesystem::is_directory(root_dir_path, ec))
     throw std::runtime_error("Not a directory: " + root_dir_path.string());
 
+  if (!std::filesystem::is_directory(root_dir_path / ".pickpkt/self/", ec))
+    std::filesystem::create_directory(root_dir_path / ".pickpkt/self/");
   scanDirectory();
 }
 
@@ -40,8 +43,8 @@ void RootMGR::scanDirectory() {
 
 bool RootMGR::contains(const std::filesystem::path &path) const {
   return std::any_of(
-  file_Queue.begin(), file_Queue.end(),
-  [&](const std::unique_ptr<File> &f) { return f->getPath() == path; });
+      file_Queue.begin(), file_Queue.end(),
+      [&](const std::unique_ptr<File> &f) { return f->getPath() == path; });
 }
 
 void RootMGR::addIfNew(const std::filesystem::path &path) {
@@ -109,7 +112,7 @@ std::filesystem::path RootMGR::defaultRootDirPath() {
 // }
 
 File *RootMGR::getOrCreate(const std::filesystem::path &path,
-                           const bool                   fetchOnly) {
+                           const bool fetchOnly) {
   for (const auto &f : file_Queue)
     if (f->getPath() == path)
       return f.get();
