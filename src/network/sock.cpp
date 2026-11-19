@@ -1,5 +1,6 @@
 #include "sock.hpp"
 
+#include <iostream>
 #include <poll.h>
 #include <stdexcept>
 #include <string.h>
@@ -115,6 +116,8 @@ std::string Socket::recvData() {
       data.assign(buffer, bytes);
     }
   }
+
+  std::cout << "Got " << data.size() << " bytes !!\n";
 
   return data;
 }
