@@ -11,7 +11,7 @@
 #include <cstdint>
 
 PeerMan::PeerMan(const std::string &PID) :peer_ID(PID) {
-    peer_path = root_dir / ".pickpkt" / "self" / peer_ID;
+    peer_path = root_dir / ".pickpkt/peers/" / peer_ID;
     // if (!std::filesystem::exists(peer_path)) { check is not needed.... apparently
         std::filesystem::create_directories(peer_path);
     //}

@@ -99,6 +99,7 @@ std::string Peer::recvMsg() { return sock.recvData(); }
 
 void PeerManager::newPeer(unsigned int id, std::string source, int fd,
                           std::string addr) {
+  std::cout << "Added new Peer: " << id << " at " << addr << "\n";
   peerList.push_back(Peer{id, source, fd, addr});
 }
 
