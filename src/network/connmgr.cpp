@@ -32,6 +32,8 @@ bool ConnectionManager::acceptCon(PeerManager &mgr, Finder &finder,
     // Finding the requesting peer's info in our map created by UDP Listener
     while (!peer.id) {
       auto map = finder.findOthers(id);
+      std::cout << "Found: " << map.size() << " devices !!\n";
+
       for (const auto &[id, info] : map) {
         std::cout << "Addr1: " << info.address << "\tAddr2: " << ipAddr << "\n";
         std::cout << std::boolalpha << (info.address == ipAddr) << "\n";
