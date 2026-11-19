@@ -25,7 +25,7 @@ PeerManager &mgr, std::unordered_map<unsigned int, PeerInfo> idMap) {
     inet_ntop(AF_INET, &((sockaddr_in *)&reqAddr)->sin_addr, ipAddr,
               sizeof ipAddr - 1);
 
-    PeerInfo peer;
+    PeerInfo peer{};
 
     // Finding the requesting peer's info in our map created by UDP Listener
     for (const auto &[id, info] : idMap) {
@@ -34,6 +34,8 @@ PeerManager &mgr, std::unordered_map<unsigned int, PeerInfo> idMap) {
         break;
       }
     }
+    if (!peer.id)
+      return false;
 
     mgr.newPeer(peer.id, peer.name, newfd, ipAddr);
     return true;
