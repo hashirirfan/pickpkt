@@ -38,7 +38,7 @@ void NetworkManger::handleNetwork() {
     p.updateBuff();
   }
 
-  tcpMan.acceptCon(*this, ips);
+  tcpMan.acceptCon(*this, peerLocator, node_id);
 }
 
 void NetworkManger::sendChanges(const std::vector<Change> &queue) {
@@ -68,6 +68,8 @@ void NetworkManger::sendChanges(const std::vector<Change> &queue) {
 
     // Send the Change to every connected peer
     for (unsigned int peer_id : peerList) {
+      std::cout << "Sending Change of " << c.file_name << " to: " << peer_id
+                << "\n";
       sendMessage(peer_id, finalData);
     }
   }
@@ -80,9 +82,9 @@ void NetworkManger::sendRequests(const std::vector<std::string> &files,
     std::ostringstream stream(std::ios::binary);
 
     long unsigned int nameBytes{name.size()};
-    // dataBytes is set to 0, so to differ from "Change"
-    long unsigned int dataBytes{0}; // Sign of MISMATCH req
-    long unsigned int totalBytes{nameBytes};
+    // totalBytes is set to 0, so to differ from "Change"
+    long unsigned int dataBytes{nameBytes}; // Sign of MISMATCH req
+    long unsigned int totalBytes{0};
 
     // Header
     stream.write(reinterpret_cast<const char *>(&totalBytes), 8);
@@ -135,4 +137,6 @@ void NetworkManger::announcePresence() {
       << "/";
 
   broadcastSock.broadcastMsg(msg.str());
+
+  broadcastSock.close();
 }
