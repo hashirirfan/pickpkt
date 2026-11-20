@@ -3,6 +3,7 @@
 #include <poll.h>
 #include <stdexcept>
 #include <string.h>
+#include <unistd.h>
 
 static addrinfo *setUpAddrInfo(const char *ip, const char *port, int sockType) {
   addrinfo *results{nullptr};
@@ -30,6 +31,8 @@ Socket::Socket(int sockfd)
   sockPoll.fd     = fd;
   sockPoll.events = event;
 }
+
+void Socket::close() { ::close(fd); }
 
 bool Socket::checkEvent(int event) {
   if (event == -1)
@@ -92,7 +95,7 @@ bool Socket::isConnected() {
     int bytes = recv(fd, buff, sizeof buff, 0);
 
     if (!bytes) {
-      close(fd);
+      ::close(fd);
       return false;
     }
   }

@@ -9,7 +9,6 @@
 #include <unistd.h>
 
 #include <poll.h>
-#include <vector>
 
 class Socket {
 public:
@@ -27,6 +26,8 @@ public:
   void bindSock(std::string port);
   int  broadcastMsg(std::string message);
   bool connectTo(std::string ip);
+
+  void close();
 
   bool isConnected();
   int  getfd() const;
