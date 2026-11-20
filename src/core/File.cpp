@@ -107,7 +107,9 @@ Change BinaryFile::getChange(const bool &normal) const {
 }
 Change TextFile::getChange(const bool & normal ) const {
     const std::string current = file_helpers::readRaw(file_name);
+  const   std::filesystem::path snapshotPath = file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
    if (isNewFile() || !normal) {
+    std::filesystem::copy_file(file_name, snapshotPath, std::filesystem::copy_options::overwrite_existing);
        return Change{ChangeKind::FULL, 0, file_name.filename().string(), current};
    }
   const   std::filesystem::path snapshotPath = file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
@@ -125,6 +127,7 @@ Change TextFile::getChange(const bool & normal ) const {
 
     std::ostringstream out;
     diff.printUnifiedFormat(out);
+    std::filesystem::copy_file(file_name, snapshotPath, std::filesystem::copy_options::overwrite_existing);
     return  Change{ ChangeKind::PATCH, snapshotHash, file_name.filename().string() , out.str() };
 
 }
