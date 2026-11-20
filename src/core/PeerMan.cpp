@@ -32,7 +32,11 @@ PeerMan::PeerMan(const std::string &PID) :peer_ID(PID) {
 
     // --- Handle FULL files
     if (change.kind == ChangeKind::FULL) {
-        file_helpers::writeAtomic(targetPath, change.payload_bytes);
+        try {
+            file_helpers::writeAtomic(targetPath, change.payload_bytes);
+        } catch (const std::runtime_error& e) {
+            std::cout << "Error occured while writing to :" <<change.file_name << e.what() << std::endl;
+        }
         return;
     }
 
