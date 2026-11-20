@@ -90,6 +90,7 @@ void RootMGR::update() {
   }
 
   for (const auto &path : targets) {
+    addIfNew(path);
     File *file = getOrCreate(path); // new file => created and appended here
     if (!file)
       continue; // vanished before we got to it
