@@ -28,6 +28,8 @@ public:
   int  broadcastMsg(std::string message);
   bool connectTo(std::string ip);
 
+  void close();
+
   bool isConnected();
   int  getfd() const;
 
@@ -39,4 +41,6 @@ private:
   int    type;
   int    event;
   pollfd sockPoll;
+
+  inline static unsigned int count{};
 };

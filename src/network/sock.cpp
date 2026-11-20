@@ -4,6 +4,7 @@
 #include <poll.h>
 #include <stdexcept>
 #include <string.h>
+#include <unistd.h>
 
 static addrinfo *setUpAddrInfo(const char *ip, const char *port, int sockType) {
   addrinfo *results{nullptr};
@@ -24,12 +25,20 @@ Socket::Socket(int type, int event)
     : fd{socket(AF_INET, type, 0)}, type{type}, event{event}, sockPoll{} {
   sockPoll.fd     = fd;
   sockPoll.events = event;
+
+  count++;
+  std::cout << "Socket count: " << count << "\n";
 }
 
 Socket::Socket(int sockfd)
     : fd{sockfd}, type{SOCK_STREAM}, event{POLLIN}, sockPoll{} {
   sockPoll.fd     = fd;
   sockPoll.events = event;
+}
+
+void Socket::close() {
+  ::close(fd);
+  count--;
 }
 
 bool Socket::checkEvent(int event) {
@@ -93,7 +102,7 @@ bool Socket::isConnected() {
     int bytes = recv(fd, buff, sizeof buff, 0);
 
     if (!bytes) {
-      close(fd);
+      ::close(fd);
       return false;
     }
   }

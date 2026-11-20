@@ -137,4 +137,6 @@ void NetworkManger::announcePresence() {
       << "/";
 
   broadcastSock.broadcastMsg(msg.str());
+
+  broadcastSock.close();
 }
