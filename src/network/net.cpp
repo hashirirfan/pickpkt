@@ -68,7 +68,8 @@ void NetworkManger::sendChanges(const std::vector<Change> &queue) {
 
     // Send the Change to every connected peer
     for (unsigned int peer_id : peerList) {
-      std::cout << "Sending Change to " << peer_id << "\n";
+      std::cout << "Sending Change of " << c.file_name << " to: " << peer_id
+                << "\n";
       sendMessage(peer_id, finalData);
     }
   }

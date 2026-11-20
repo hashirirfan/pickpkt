@@ -79,11 +79,14 @@ void Peer::parseBuff() {
       Change c;
       extractChange(c, tempBuff, offset, totalBytes, dataBytes);
       incomingChangeQueue.push_back(c);
+      std::cout << "Parsed incoming Change for file: " << c.file_name << "\n";
 
     } else { // MISMATCH request
       std::string name;
       extractReq(name, tempBuff, offset, totalBytes);
       incomingRequests.push_back(name);
+
+      std::cout << "Parsed incoming req for file: " << name << "\n";
     }
 
     // Remove the parsed change from the buff
