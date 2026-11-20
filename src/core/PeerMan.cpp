@@ -9,6 +9,7 @@
 #include "diffPatch.h"
 #include <stdexcept>
 #include <cstdint>
+#include <iostream>
 
 PeerMan::PeerMan(const std::string &PID) :peer_ID(PID) {
     peer_path = root_dir / ".pickpkt/peers/" / peer_ID;
