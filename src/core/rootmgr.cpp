@@ -48,8 +48,8 @@ void RootMGR::scanDirectory() {
 
 bool RootMGR::contains(const std::filesystem::path &path) const {
   return std::any_of(
-      file_Queue.begin(), file_Queue.end(),
-      [&](const std::unique_ptr<File> &f) { return f->getPath() == path; });
+  file_Queue.begin(), file_Queue.end(),
+  [&](const std::unique_ptr<File> &f) { return f->getPath() == path; });
 }
 
 void RootMGR::addIfNew(const std::filesystem::path &path) {
@@ -92,14 +92,16 @@ void RootMGR::update() {
   for (const auto &path : targets) {
     addIfNew(path);
     File *file = getOrCreate(path); // new file => created and appended here
-    if (!file)
+    if (!file) {
       continue; // vanished before we got to it
+    }
 
     try {
       Change c = file->getChange(true);
       if (c.kind == ChangeKind::PATCH && c.payload_bytes.empty())
         continue; // no-op patch
       ChangeQueue.push_back(std::move(c));
+      std::cout << "Added change: " << path.filename() << " to queue !!\n";
     } catch (const std::runtime_error &) {
       // readRaw() failed (file deleted/unreadable mid-update): skip it
     }
@@ -120,12 +122,13 @@ std::filesystem::path RootMGR::defaultRootDirPath() {
 // }
 
 File *RootMGR::getOrCreate(const std::filesystem::path &path,
-                           const bool fetchOnly) {
+                           const bool                   fetchOnly) {
   for (const auto &f : file_Queue)
     if (f->getPath() == path)
       return f.get();
 
   if (fetchOnly) { // in case of MISMATCH request
+    std::cout << "Returned nullptr due to fetchOnly !!\n";
     return nullptr;
   }
   std::error_code ec;
