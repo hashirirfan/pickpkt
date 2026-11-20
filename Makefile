@@ -13,7 +13,7 @@ BINARY:=${BUILD_DIR}/${NAME}
 RELEASE_BIN:=${BUILD_DIR}/release/${NAME}
 
 DEBUG_FLAGS:=-Wall -Wextra -g -fsanitize=address
-LIB_FLAGS:= -limgui -lGL -ldl -lpthread # For imgui
+LIB_FLAGS:= 
 
 build ${BINARY}: ${SRC_FILES}
 	mkdir -p ${BUILD_DIR}
