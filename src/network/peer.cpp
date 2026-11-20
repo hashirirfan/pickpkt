@@ -45,10 +45,10 @@ void Peer::extractChange(Change &c, std::string &tempBuff,
 }
 
 void Peer::extractReq(std::string &name, std::string &tempBuff,
-                      unsigned long int &offset, unsigned long int totalBytes) {
+                      unsigned long int &offset, unsigned long int nameBytes) {
 
-  name.assign(tempBuff.data() + offset, totalBytes);
-  offset += (totalBytes);
+  name.assign(tempBuff.data() + offset, nameBytes);
+  offset += (nameBytes);
 }
 
 void Peer::parseBuff() {
@@ -72,18 +72,21 @@ void Peer::parseBuff() {
     memcpy(&dataBytes, tempBuff.data() + offset, 8);
     offset += 8;
 
-    if (tempBuff.size() - offset < totalBytes) // Data part is incomplete
-      return;
-
-    if (dataBytes) { // Change struct parsing
+    if (totalBytes) {                            // Change struct parsing
+      if (tempBuff.size() - offset < totalBytes) // Data part is incomplete
+        return;
       Change c;
       extractChange(c, tempBuff, offset, totalBytes, dataBytes);
       incomingChangeQueue.push_back(c);
       std::cout << "Parsed incoming Change for file: " << c.file_name << "\n";
 
     } else { // MISMATCH request
+
+      if (tempBuff.size() - offset < dataBytes) // Data part is incomplete
+        return;
+
       std::string name;
-      extractReq(name, tempBuff, offset, totalBytes);
+      extractReq(name, tempBuff, offset, dataBytes);
       incomingRequests.push_back(name);
 
       std::cout << "Parsed incoming req for file: " << name << "\n";

@@ -82,9 +82,9 @@ void NetworkManger::sendRequests(const std::vector<std::string> &files,
     std::ostringstream stream(std::ios::binary);
 
     long unsigned int nameBytes{name.size()};
-    // dataBytes is set to 0, so to differ from "Change"
-    long unsigned int dataBytes{0}; // Sign of MISMATCH req
-    long unsigned int totalBytes{nameBytes};
+    // totalBytes is set to 0, so to differ from "Change"
+    long unsigned int dataBytes{nameBytes}; // Sign of MISMATCH req
+    long unsigned int totalBytes{0};
 
     // Header
     stream.write(reinterpret_cast<const char *>(&totalBytes), 8);
