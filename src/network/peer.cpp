@@ -78,7 +78,9 @@ void Peer::parseBuff() {
       Change c;
       extractChange(c, tempBuff, offset, totalBytes, dataBytes);
       incomingChangeQueue.push_back(c);
-      std::cout << "Parsed incoming Change for file: " << c.file_name << "\n";
+      std::cout << "Parsed incoming Change:" << std::boolalpha
+                << (c.kind == ChangeKind::PATCH) << " for file: " << c.file_name
+                << "\n";
 
     } else { // MISMATCH request
 
