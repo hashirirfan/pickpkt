@@ -41,6 +41,4 @@ private:
   int    type;
   int    event;
   pollfd sockPoll;
-
-  inline static unsigned int count{};
 };

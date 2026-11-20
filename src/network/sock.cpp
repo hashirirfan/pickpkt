@@ -1,6 +1,5 @@
 #include "sock.hpp"
 
-#include <iostream>
 #include <poll.h>
 #include <stdexcept>
 #include <string.h>
@@ -25,9 +24,6 @@ Socket::Socket(int type, int event)
     : fd{socket(AF_INET, type, 0)}, type{type}, event{event}, sockPoll{} {
   sockPoll.fd     = fd;
   sockPoll.events = event;
-
-  count++;
-  std::cout << "Socket count: " << count << "\n";
 }
 
 Socket::Socket(int sockfd)
@@ -36,10 +32,7 @@ Socket::Socket(int sockfd)
   sockPoll.events = event;
 }
 
-void Socket::close() {
-  ::close(fd);
-  count--;
-}
+void Socket::close() { ::close(fd); }
 
 bool Socket::checkEvent(int event) {
   if (event == -1)

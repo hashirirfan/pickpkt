@@ -74,7 +74,6 @@ void RootMGR::update() {
   };
 
   for (const std::filesystem::path &name : watcher.getEvents()) {
-    std::cout << "Got event for: " << name << "\n";
     addTarget(root_dir_path / name);
   }
 
@@ -93,6 +92,7 @@ void RootMGR::update() {
     addIfNew(path);
     File *file = getOrCreate(path); // new file => created and appended here
     if (!file) {
+      std::cout << "We are ignoring this event !!\n";
       continue; // vanished before we got to it
     }
 
@@ -102,7 +102,8 @@ void RootMGR::update() {
         continue; // no-op patch
       ChangeQueue.push_back(std::move(c));
       std::cout << "Added change: " << path.filename() << " to queue !!\n";
-    } catch (const std::runtime_error &) {
+    } catch (const std::runtime_error &err) {
+      std::cout << "Runtime Error: " << err.what() << "\n";
       // readRaw() failed (file deleted/unreadable mid-update): skip it
     }
   }
@@ -124,8 +125,13 @@ std::filesystem::path RootMGR::defaultRootDirPath() {
 File *RootMGR::getOrCreate(const std::filesystem::path &path,
                            const bool                   fetchOnly) {
   for (const auto &f : file_Queue)
-    if (f->getPath() == path)
-      return f.get();
+    if (f->getPath() == path) {
+      File *file = f.get();
+
+      if (!file)
+        std::cout << "Nullptr cuz of unique_ptr !!\n";
+      return file;
+    }
 
   if (fetchOnly) { // in case of MISMATCH request
     std::cout << "Returned nullptr due to fetchOnly !!\n";

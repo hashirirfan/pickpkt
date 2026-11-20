@@ -56,6 +56,8 @@ bool ConnectionManager::sendRequest(PeerInfo peer, PeerManager &mgr) {
   if (peerSock.connectTo(peer.address)) {
     mgr.newPeer(peer.id, peer.name, peerSock.getfd(), peer.address);
     return true;
-  } else
+  } else {
+    peerSock.close();
     return false;
+  }
 }
