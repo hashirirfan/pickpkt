@@ -1,5 +1,7 @@
 #include "connmgr.hpp"
+#include "finder.hpp"
 
+#include <iostream>
 #include <stdexcept>
 
 ConnectionManager::ConnectionManager(std::string port)
@@ -8,8 +10,8 @@ ConnectionManager::ConnectionManager(std::string port)
   sock.enableListening(20);
 }
 
-bool ConnectionManager::acceptCon(
-PeerManager &mgr, std::unordered_map<unsigned int, PeerInfo> idMap) {
+bool ConnectionManager::acceptCon(PeerManager &mgr, Finder &finder,
+                                  unsigned int id) {
   if (sock.checkEvent()) {
     sockaddr_storage reqAddr;
     unsigned int     size = sizeof reqAddr;
@@ -25,13 +27,20 @@ PeerManager &mgr, std::unordered_map<unsigned int, PeerInfo> idMap) {
     inet_ntop(AF_INET, &((sockaddr_in *)&reqAddr)->sin_addr, ipAddr,
               sizeof ipAddr - 1);
 
-    PeerInfo peer;
+    PeerInfo peer{};
 
     // Finding the requesting peer's info in our map created by UDP Listener
-    for (const auto &[id, info] : idMap) {
-      if (info.address == ipAddr) {
-        peer = info;
-        break;
+    while (!peer.id) {
+      auto map = finder.findOthers(id);
+      std::cout << "Found: " << map.size() << " devices !!\n";
+
+      for (const auto &[id, info] : map) {
+        std::cout << "Addr1: " << info.address << "\tAddr2: " << ipAddr << "\n";
+        std::cout << std::boolalpha << (info.address == ipAddr) << "\n";
+        if (info.address == ipAddr) {
+          peer = info;
+          break;
+        }
       }
     }
 
