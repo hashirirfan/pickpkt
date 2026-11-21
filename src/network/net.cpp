@@ -13,9 +13,20 @@ static unsigned int genNodeID() {
   return num % 1000000;
 }
 
-NetworkManger::NetworkManger(std::string name)
-    : node_id{genNodeID()}, node_name{name} {
-  std::cout << "Node -> " << node_id << "\n";
+NetworkManger::NetworkManger(std::string name) : node_id{}, node_name{name} {
+  try {
+    std::string id = file_helpers::readRaw(root_dir / ".pickpkt" / "node");
+    node_id        = stoul(id);
+
+  } catch (std::runtime_error &err) { // Not stored before
+    std::stringstream stream;
+    node_id = genNodeID();
+    stream << node_id;
+
+    file_helpers::writeAtomic(root_dir / ".pickpkt" / "node", stream.str());
+  }
+
+  std::cout << ":: Node ID: " << node_id << "\n";
 }
 
 void NetworkManger::handleNetwork() {
