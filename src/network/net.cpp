@@ -1,5 +1,6 @@
 #include "net.hpp"
 
+#include <chrono>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -42,10 +43,16 @@ void NetworkManger::handleNetwork() {
       std::cout << "Trying to connect with: " << info.address << "\n";
       if (!tcpMan.sendRequest(info, *this))
         std::cout << "Connection failed: " << info.address << "\n";
+
+      sendPings();
     }
   }
 
+  if (std::chrono::steady_clock::now() - lastPing >= std::chrono::seconds(1))
+    sendPings();
+
   for (Peer &p : peerList) {
+    p.checkStatus();
     p.updateBuff();
   }
 
@@ -110,6 +117,27 @@ void NetworkManger::sendRequests(const std::vector<std::string> &files,
     // matched
     sendMessage(peer_id, finalData);
   }
+}
+
+void NetworkManger::sendPings() {
+
+  std::ostringstream stream(std::ios::binary);
+
+  // Header is made all zeros
+  long unsigned int dataBytes{0};
+  long unsigned int totalBytes{0};
+
+  // Header
+  stream.write(reinterpret_cast<const char *>(&totalBytes), 8);
+  stream.write(reinterpret_cast<const char *>(&dataBytes), 8);
+
+  std::string finalData{stream.str()};
+
+  for (Peer &p : peerList)
+    p.sendMsg(finalData);
+
+  // Update the time of last ping
+  lastPing = std::chrono::steady_clock::now();
 }
 
 std::vector<Change> NetworkManger::getChanges(unsigned int peer_id) {

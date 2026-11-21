@@ -1,12 +1,14 @@
 #include "peer.hpp"
 
+#include <chrono>
 #include <iostream>
 #include <string.h>
 #include <string>
 #include <vector>
 
 Peer::Peer(unsigned int id, std::string source, int fd, std::string addr)
-    : peer_id{id}, name{source}, address{addr}, sock{fd} {};
+    : peer_id{id}, name{source}, address{addr}, status{PeerStatus::ACTIVE},
+      sock{fd} {};
 
 unsigned int Peer::getID() const { return peer_id; }
 std::string  Peer::getName() const { return name; }
@@ -82,6 +84,13 @@ void Peer::parseBuff() {
                 << (c.kind == ChangeKind::PATCH) << " for file: " << c.file_name
                 << "\n";
 
+    } else if (!dataBytes) { // Both are zero i.e ping
+      // Update last ping time
+      std::cout << "Updated ping time: "
+                << std::chrono::steady_clock::now().time_since_epoch().count()
+                << "\n";
+      lastPing = std::chrono::steady_clock::now();
+
     } else { // MISMATCH request
 
       if (tempBuff.size() - offset < dataBytes) // Data part is incomplete
@@ -101,6 +110,15 @@ void Peer::parseBuff() {
   }
 }
 
+void Peer::checkStatus() {
+  if (std::chrono::steady_clock::now() - lastPing >= std::chrono::seconds(5))
+    status = PeerStatus::STALE;
+  else
+    status = PeerStatus::ACTIVE;
+}
+
+bool Peer::isActive() const { return status == PeerStatus::ACTIVE; }
+
 void Peer::sendMsg(std::string msg) { sock.sendData(msg.data(), msg.size()); }
 
 std::string Peer::recvMsg() { return sock.recvData(); }
@@ -116,14 +134,19 @@ bool PeerManager::isEmpty() const { return peerList.size() == 0; }
 void PeerManager::display() {
   std::cout << "__________________Connected_________________________\n";
   for (Peer &p : peerList) {
-    std::cout << p.getID() << " |" << p.getAddress() << " : " << p.getName()
-              << " |\n";
+    std::cout << "| " << p.getID() << " | " << p.getName() << " at "
+              << p.getAddress() << " | ";
+
+    if (p.isActive())
+      std::cout << "Active";
+    else
+      std::cout << "Stale";
+
+    std::cout << " |\n";
   }
 
   std::cout << "____________________________________________________\n";
 }
-
-void PeerManager::removeClosed() {}
 
 bool PeerManager::alreadyConnected(std::string ip) {
   for (const Peer &p : peerList) {
