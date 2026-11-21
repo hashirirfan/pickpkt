@@ -104,7 +104,7 @@ bool Socket::isConnected() {
 }
 
 unsigned long int Socket::sendData(const void *data, unsigned int bytes) {
-  return send(fd, data, bytes, 0);
+  return send(fd, data, bytes, MSG_NOSIGNAL);
 }
 
 std::string Socket::recvData() {
