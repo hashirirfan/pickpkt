@@ -32,6 +32,12 @@ Socket::Socket(int sockfd)
   sockPoll.events = event;
 }
 
+void Socket::replace(int newFd) {
+  close();
+  fd          = newFd;
+  sockPoll.fd = newFd;
+}
+
 void Socket::close() { ::close(fd); }
 
 bool Socket::checkEvent(int event) {

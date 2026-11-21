@@ -1,5 +1,6 @@
 #include "net.hpp"
 
+#include <chrono>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -13,9 +14,20 @@ static unsigned int genNodeID() {
   return num % 1000000;
 }
 
-NetworkManger::NetworkManger(std::string name)
-    : node_id{genNodeID()}, node_name{name} {
-  std::cout << "Node -> " << node_id << "\n";
+NetworkManger::NetworkManger(std::string name) : node_id{}, node_name{name} {
+  try {
+    std::string id = file_helpers::readRaw(root_dir / ".pickpkt" / "node");
+    node_id        = stoul(id);
+
+  } catch (std::runtime_error &err) { // Not stored before
+    std::stringstream stream;
+    node_id = genNodeID();
+    stream << node_id;
+
+    file_helpers::writeAtomic(root_dir / ".pickpkt" / "node", stream.str());
+  }
+
+  std::cout << ":: Node ID: " << node_id << "\n";
 }
 
 void NetworkManger::handleNetwork() {
@@ -34,7 +46,11 @@ void NetworkManger::handleNetwork() {
     }
   }
 
+  if (std::chrono::steady_clock::now() - lastPing >= std::chrono::seconds(1))
+    sendPings();
+
   for (Peer &p : peerList) {
+    p.checkStatus();
     p.updateBuff();
   }
 
@@ -99,6 +115,28 @@ void NetworkManger::sendRequests(const std::vector<std::string> &files,
     // matched
     sendMessage(peer_id, finalData);
   }
+}
+
+void NetworkManger::sendPings() {
+
+  std::ostringstream stream(std::ios::binary);
+
+  // Header is made all zeros
+  long unsigned int dataBytes{0};
+  long unsigned int totalBytes{0};
+
+  // Header
+  stream.write(reinterpret_cast<const char *>(&totalBytes), 8);
+  stream.write(reinterpret_cast<const char *>(&dataBytes), 8);
+
+  std::string finalData{stream.str()};
+
+  for (Peer &p : peerList) {
+    p.sendMsg(finalData);
+  }
+
+  // Update the time of last ping
+  lastPing = std::chrono::steady_clock::now();
 }
 
 std::vector<Change> NetworkManger::getChanges(unsigned int peer_id) {

@@ -3,6 +3,7 @@
 #include "connmgr.hpp"
 #include "finder.hpp"
 #include "peer.hpp"
+#include <chrono>
 #include <vector>
 
 class NetworkManger : public PeerManager {
@@ -16,6 +17,7 @@ public:
   void
   sendRequests(const std::vector<std::string> &files,
                unsigned int peer_id); // Also has to know which peer to request
+  void sendPings();                   // Send ping to everyone
 
   // Both funcs also request the peer to parse its buffer
   std::vector<Change>      getChanges(unsigned int peer_id);
@@ -26,6 +28,8 @@ private:
   std::string       node_name;
   Finder            peerLocator{"7050"};
   ConnectionManager tcpMan{"7040"};
+
+  std::chrono::steady_clock::time_point lastPing; // when last ping was sent
 
   void announcePresence();
 };

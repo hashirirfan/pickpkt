@@ -1,12 +1,14 @@
 #include "peer.hpp"
 
+#include <chrono>
 #include <iostream>
 #include <string.h>
 #include <string>
 #include <vector>
 
 Peer::Peer(unsigned int id, std::string source, int fd, std::string addr)
-    : peer_id{id}, name{source}, address{addr}, sock{fd} {};
+    : peer_id{id}, name{source}, address{addr}, status{PeerStatus::ACTIVE},
+      sock{fd}, lastPing{std::chrono::steady_clock::now()} {};
 
 unsigned int Peer::getID() const { return peer_id; }
 std::string  Peer::getName() const { return name; }
@@ -82,6 +84,10 @@ void Peer::parseBuff() {
                 << (c.kind == ChangeKind::PATCH) << " for file: " << c.file_name
                 << "\n";
 
+    } else if (!dataBytes) { // Both are zero i.e ping
+      // Update last ping time
+      lastPing = std::chrono::steady_clock::now();
+
     } else { // MISMATCH request
 
       if (tempBuff.size() - offset < dataBytes) // Data part is incomplete
@@ -101,14 +107,39 @@ void Peer::parseBuff() {
   }
 }
 
+void Peer::checkStatus() {
+  if (std::chrono::steady_clock::now() - lastPing >= std::chrono::seconds(5))
+    status = PeerStatus::STALE;
+  else
+    status = PeerStatus::ACTIVE;
+}
+
+void Peer::reActivate(int newfd) {
+  status   = PeerStatus::ACTIVE;
+  lastPing = std::chrono::steady_clock::now();
+  sock.replace(newfd);
+  buff.clear();
+}
+
+bool Peer::isActive() const { return status == PeerStatus::ACTIVE; }
+
 void Peer::sendMsg(std::string msg) { sock.sendData(msg.data(), msg.size()); }
 
 std::string Peer::recvMsg() { return sock.recvData(); }
 
 void PeerManager::newPeer(unsigned int id, std::string source, int fd,
                           std::string addr) {
-  std::cout << "Added new Peer: " << id << " at " << addr << "\n";
-  peerList.push_back(Peer{id, source, fd, addr});
+
+  int index = getPeer(id);
+  if (index == -1) // First connection
+  {
+    std::cout << "Added new Peer: " << id << " at " << addr << "\n";
+    peerList.push_back(Peer{id, source, fd, addr});
+  } else // Reconnecting
+  {
+    std::cout << "Reconnected with: " << id << " at " << addr << "\n";
+    peerList[index].reActivate(fd);
+  }
 }
 
 bool PeerManager::isEmpty() const { return peerList.size() == 0; }
@@ -116,18 +147,23 @@ bool PeerManager::isEmpty() const { return peerList.size() == 0; }
 void PeerManager::display() {
   std::cout << "__________________Connected_________________________\n";
   for (Peer &p : peerList) {
-    std::cout << p.getID() << " |" << p.getAddress() << " : " << p.getName()
-              << " |\n";
+    std::cout << "| " << p.getID() << " | " << p.getName() << " at "
+              << p.getAddress() << " | ";
+
+    if (p.isActive())
+      std::cout << "Active";
+    else
+      std::cout << "Stale";
+
+    std::cout << " |\n";
   }
 
   std::cout << "____________________________________________________\n";
 }
 
-void PeerManager::removeClosed() {}
-
 bool PeerManager::alreadyConnected(std::string ip) {
   for (const Peer &p : peerList) {
-    if (p.getAddress() == ip)
+    if (p.getAddress() == ip && p.isActive())
       return true;
   }
 
@@ -135,7 +171,7 @@ bool PeerManager::alreadyConnected(std::string ip) {
 }
 bool PeerManager::alreadyConnected(unsigned int id) {
   for (const Peer &p : peerList) {
-    if (p.getID() == id)
+    if (p.getID() == id && p.isActive())
       return true;
   }
 

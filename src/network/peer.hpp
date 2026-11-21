@@ -3,6 +3,7 @@
 #include "../core/File.h"
 #include "sock.hpp"
 
+#include <chrono>
 #include <string>
 #include <vector>
 
@@ -12,6 +13,8 @@ struct PeerInfo {
   std::string  name;
   std::string  address;
 };
+
+enum class PeerStatus : char { ACTIVE, STALE };
 
 class Peer {
 public:
@@ -23,12 +26,18 @@ public:
   std::vector<Change>      getChangeQueue() const;
   std::vector<std::string> getRequests() const;
 
+  bool isActive() const;
+
+  void checkStatus(); // whether peer is ACTIVE or STALE
+
+  void reActivate(int newfd);
   void resetChangeQueue();
   void resetRequests();
 
   void updateBuff(); // Append the incoming data to buff
   void clearBuff(unsigned long int loc);
-  void parseBuff();
+  void parseBuff(); // Responsible for the incoming data
+  // including pings, MISMATCH requests, and Changes
 
   void        sendMsg(std::string msg);
   std::string recvMsg();
@@ -40,8 +49,11 @@ private:
   std::string  buff; // Buffer that stores the incoming data before processing
   std::vector<Change> incomingChangeQueue;
   std::vector<std::string>
-         incomingRequests; // the MISMATCHs received from the peer
-  Socket sock;
+  incomingRequests; // the MISMATCHs received from the peer
+
+  std::chrono::steady_clock::time_point lastPing; // Time of last ping
+  PeerStatus                            status;
+  Socket                                sock;
 
   void extractChange(Change &c, std::string &tempBuff,
                      unsigned long int &offset, unsigned long int totalBytes,
@@ -57,8 +69,6 @@ public:
 
   bool isEmpty() const;
   void display();
-
-  void removeClosed();
 
   bool alreadyConnected(std::string ip);
   bool alreadyConnected(unsigned int id);
