@@ -40,20 +40,6 @@ std::vector<std::string> splitLines(const std::string &data) {
  * @param path
  * @return Hash of file at given path
  */
-uint32_t crcFile(const std::filesystem::path &path) {
-  std::ifstream f(path, std::ios::binary);
-  if (!f) // <-- the check that was missing
-    throw std::runtime_error("crcFile: cannot open " + path.string());
-
-  std::vector<char> buffer(
-      (std::istreambuf_iterator<char>(f)),
-      std::istreambuf_iterator<char>()); // reads the WHOLE file
-
-  if (f.bad()) // <-- read error mid-stream
-    throw std::runtime_error("crcFile: read error on " + path.string());
-
-  return CRC::Calculate(buffer.data(), buffer.size(), CRC::CRC_32());
-}
 
 void writeAtomic(const std::filesystem::path &target, const std::string &data) {
   namespace fs = std::filesystem;

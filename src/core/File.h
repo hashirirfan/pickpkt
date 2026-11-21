@@ -17,7 +17,6 @@ std::string readRaw(const std::string &path);
 std::vector<std::string> splitLines(const std::string &data);
 
 void writeAtomic(const std::filesystem::path &target, const std::string &data);
-uint32_t crcFile(const std::filesystem::path &path);
 
 } // namespace file_helpers
 

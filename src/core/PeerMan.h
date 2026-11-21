@@ -14,7 +14,7 @@ private:
     std::filesystem::path peer_path;
     public:
    explicit PeerMan(const std::string &);
-   void updateChange(const Change&);
+   bool updateChange(const Change&);
 
 
 };

@@ -18,7 +18,7 @@ PeerMan::PeerMan(const std::string &PID) : peer_ID(PID) {
   //}
 }
 
-void PeerMan::updateChange(const Change &change) {
+bool PeerMan::updateChange(const Change &change) {
   namespace fs = std::filesystem;
 
   // 1. Security: Prevent path traversal (e.g., "../../etc/passwd")
@@ -33,33 +33,28 @@ void PeerMan::updateChange(const Change &change) {
   // --- Handle FULL files
   if (change.kind == ChangeKind::FULL) {
     file_helpers::writeAtomic(targetPath, change.payload_bytes);
-    return;
+    return true; //FUll change came and got written
   }
 
   // 3. Handle PATCH files
   if (change.kind == ChangeKind::PATCH) {
     if (change.payload_bytes.empty()) {
-      return;
+      return true ;
     }
 
     // Cannot apply a patch if we don't have the base file
     if (!fs::exists(targetPath)) {
-      throw std::runtime_error("updateChange: missing base file for patch: " +
-                               targetPath.string());
-      // In the future, this is exactly where you'd trigger a "please resend
-      // full" message
+      return false; //don't have the file to begin with
     }
 
     // 4. Hash Check, the peer's base matches the sender's snapshot
-    uint32_t currentHash = file_helpers::crcFile(targetPath);
+    const std::string currentBytes = file_helpers::readRaw(targetPath);
+    uint32_t currentHash = CRC::Calculate(currentBytes.data(), currentBytes.size(), CRC::CRC_32());
     if (change.hash != currentHash) {
-      throw std::runtime_error(
-          "updateChange: hash mismatch (out of sync) for: " +
-          targetPath.string());
+      return false; //have the file, but the state is out-of-sync
     }
 
     // 5. Apply the Unified Diff
-    const std::string currentBytes = file_helpers::readRaw(targetPath);
     const auto baseLines = file_helpers::splitLines(currentBytes);
 
     try {
@@ -68,10 +63,10 @@ void PeerMan::updateChange(const Change &change) {
           applyUnifiedDiff(baseLines, change.payload_bytes);
       file_helpers::writeAtomic(targetPath, patchedBytes);
     } catch (const std::exception &e) {
-      throw std::runtime_error("updateChange: failed to apply patch to " +
-                               targetPath.string() + " - " + e.what());
+      return false;
     }
 
-    return;
+    return true;
   }
+  return false;
 }
