@@ -43,8 +43,6 @@ void NetworkManger::handleNetwork() {
       std::cout << "Trying to connect with: " << info.address << "\n";
       if (!tcpMan.sendRequest(info, *this))
         std::cout << "Connection failed: " << info.address << "\n";
-
-      sendPings();
     }
   }
 
@@ -133,8 +131,9 @@ void NetworkManger::sendPings() {
 
   std::string finalData{stream.str()};
 
-  for (Peer &p : peerList)
+  for (Peer &p : peerList) {
     p.sendMsg(finalData);
+  }
 
   // Update the time of last ping
   lastPing = std::chrono::steady_clock::now();

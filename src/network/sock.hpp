@@ -27,6 +27,7 @@ public:
   int  broadcastMsg(std::string message);
   bool connectTo(std::string ip);
 
+  void replace(int fd); // Close the old fd and use provided fd
   void close();
 
   bool isConnected();

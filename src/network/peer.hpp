@@ -30,6 +30,7 @@ public:
 
   void checkStatus(); // whether peer is ACTIVE or STALE
 
+  void reActivate(int newfd);
   void resetChangeQueue();
   void resetRequests();
 
