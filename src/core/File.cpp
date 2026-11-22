@@ -91,12 +91,9 @@ FileType File::getFileType() const { return file_type; }
 
 File::~File() = default;
 
-Change File::getChange(const bool &normal) const {
+Change BinaryFile::getChange(const bool &normal) const {
   return Change{ChangeKind::FULL, 0, file_name.filename().string(),
                 file_helpers::readRaw(file_name)};
-}
-Change BinaryFile::getChange(const bool &normal) const {
-  return File::getChange(normal);
 }
 Change TextFile::getChange(const bool &normal) const {
   const std::string current = file_helpers::readRaw(file_name);
@@ -185,4 +182,9 @@ void TextFile::saveSnapshot() const {
   std::filesystem::path snapshotPath =
       file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
   file_helpers::writeAtomic(snapshotPath, file_helpers::readRaw(file_name));
+}
+
+
+const std::filesystem::path& File::getPath() const {
+  return file_name;
 }
