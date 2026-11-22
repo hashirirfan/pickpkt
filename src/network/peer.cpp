@@ -7,8 +7,7 @@
 #include <vector>
 
 Peer::Peer(unsigned int id, std::string source, int fd, std::string addr)
-    : peer_id{id}, name{source}, address{addr}, status{PeerStatus::ACTIVE},
-      sock{fd}, lastPing{std::chrono::steady_clock::now()} {};
+    : peer_id{id}, name{source}, address{addr}, sock{fd} {};
 
 unsigned int Peer::getID() const { return peer_id; }
 std::string  Peer::getName() const { return name; }

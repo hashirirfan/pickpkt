@@ -51,9 +51,10 @@ private:
   std::vector<std::string>
   incomingRequests; // the MISMATCHs received from the peer
 
-  std::chrono::steady_clock::time_point lastPing; // Time of last ping
-  PeerStatus                            status;
-  Socket                                sock;
+  std::chrono::steady_clock::time_point lastPing{
+  std::chrono::steady_clock::now()}; // Time of last ping
+  PeerStatus status{PeerStatus::ACTIVE};
+  Socket     sock;
 
   void extractChange(Change &c, std::string &tempBuff,
                      unsigned long int &offset, unsigned long int totalBytes,
