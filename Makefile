@@ -1,23 +1,31 @@
 NAME:=pickpkt
-
+CC:=g++
 SRC_DIR:=src
 INCLUDE_DIR:=include
 LIB_DIR:=lib
 BUILD_DIR:=bin
 
-CORE_FILES := $(wildcard ${SRC_DIR}/core/*.cpp)
-NETWORK_FILES:=$(wildcard ${SRC_DIR}/network/*.cpp)
-SRC_FILES:=$(wildcard ${SRC_DIR}/*.cpp) ${CORE_FILES} ${NETWORK_FILES}
+SRC_DIRS:= src src/core src/network
+
+SRC:= $(foreach D, $(SRC_DIRS), $(wildcard ${D}/*.cpp))
+OBJ:= $(SRC:%=${BUILD_DIR}/%.o)
 
 BINARY:=${BUILD_DIR}/${NAME}
 RELEASE_BIN:=${BUILD_DIR}/release/${NAME}
 
-DEBUG_FLAGS:=-Wall -Wextra -g -fsanitize=address
+CFLAGS:=-Wall -Wextra 
+DEBUG_FLAGS:= -g -fsanitize=address
 LIB_FLAGS:= 
 
-build ${BINARY}: ${SRC_FILES}
-	mkdir -p ${BUILD_DIR}
-	g++ ${SRC_FILES} ${DEBUG_FLAGS} -I${INCLUDE_DIR} -L${LIB_DIR} ${LIB_FLAGS} -o ${BINARY}
+
+${BINARY}: ${OBJ}
+	${CC} ${OBJ} -o $@ ${LIB_FLAGS} ${DEBUG_FLAGS}
+
+${BUILD_DIR}/%.cpp.o: %.cpp 
+	mkdir -p $(dir $@)
+	${CC} ${CFLAGS} -I${INCLUDE_DIR} -c $< -o $@
 
 run: ${BINARY}
 	${BINARY}
+
+.PHONY: ${BINARY}
