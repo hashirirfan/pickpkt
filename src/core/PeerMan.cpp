@@ -1,7 +1,3 @@
-//
-// Created by hashir on 11/15/26.
-//
-
 #include "PeerMan.h"
 #include <filesystem>
 // #include "File.h"
@@ -21,7 +17,7 @@ PeerMan::PeerMan(const std::string &PID) : peer_ID(PID) {
 bool PeerMan::updateChange(const Change &change) {
   namespace fs = std::filesystem;
 
-  // 1. Security: Prevent path traversal (e.g., "../../etc/passwd")
+
   if (change.file_name.empty() || fs::path(change.file_name).is_absolute() ||
       change.file_name.find("..") != std::string::npos) {
     throw std::runtime_error("updateChange: malicious or invalid file_name: " +

@@ -1,7 +1,3 @@
-//
-// Created by hashir on 11/13/26.
-//
-
 #include "rootmgr.h"
 #include "File.h"
 

@@ -1,6 +1,3 @@
-//
-// Created by hashir on 11/15/26.
-//
 #include <vector>
 #include <string>
 #include <sstream>

@@ -1,7 +1,3 @@
-//
-// Created by hashir on 11/12/26.
-//
-
 #ifndef PICKPKT_FILES_H
 #define PICKPKT_FILES_H
 #include "CRC.h"

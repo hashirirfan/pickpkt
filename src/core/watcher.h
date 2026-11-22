@@ -1,7 +1,3 @@
-//
-// Created by hashir on 11/13/26.
-//
-
 #ifndef PICKPKT_WATCHER_H
 #define PICKPKT_WATCHER_H
 

@@ -1,7 +1,3 @@
-//
-// Created by hashir on 11/15/26.
-//
-
 #ifndef PICKPKT_PEERMAN_H
 #define PICKPKT_PEERMAN_H
 #include <filesystem>
