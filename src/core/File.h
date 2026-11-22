@@ -42,9 +42,8 @@ public:
 
   virtual Change getChange(const bool &) const; // return update made to file
   FileType getFileType() const;
-  const std::filesystem::path &getPath() const { return file_name; }
-
-  static std::unique_ptr<File> create(const std::filesystem::path &path);
+  const std::filesystem::path &getPath() const; //return the path of the file
+  static std::unique_ptr<File> create(const std::filesystem::path &path); // smartly create a unique object of either binary or text type
 };
 
 class BinaryFile : public File {
