@@ -3,11 +3,10 @@
 //
 
 #include "PeerMan.h"
-#include <filesystem>
-// #include "File.h"
 #include "File.h"
 #include "diffPatch.h"
 #include <cstdint>
+#include <filesystem>
 #include <stdexcept>
 
 PeerMan::PeerMan(const std::string &PID) : peer_ID(PID) {
@@ -33,25 +32,26 @@ bool PeerMan::updateChange(const Change &change) {
   // --- Handle FULL files
   if (change.kind == ChangeKind::FULL) {
     file_helpers::writeAtomic(targetPath, change.payload_bytes);
-    return true; //FUll change came and got written
+    return true; // FUll change came and got written
   }
 
   // 3. Handle PATCH files
   if (change.kind == ChangeKind::PATCH) {
     if (change.payload_bytes.empty()) {
-      return true ;
+      return true;
     }
 
     // Cannot apply a patch if we don't have the base file
     if (!fs::exists(targetPath)) {
-      return false; //don't have the file to begin with
+      return false; // don't have the file to begin with
     }
 
     // 4. Hash Check, the peer's base matches the sender's snapshot
     const std::string currentBytes = file_helpers::readRaw(targetPath);
-    uint32_t currentHash = CRC::Calculate(currentBytes.data(), currentBytes.size(), CRC::CRC_32());
+    uint32_t          currentHash =
+    CRC::Calculate(currentBytes.data(), currentBytes.size(), CRC::CRC_32());
     if (change.hash != currentHash) {
-      return false; //have the file, but the state is out-of-sync
+      return false; // have the file, but the state is out-of-sync
     }
 
     // 5. Apply the Unified Diff
@@ -60,7 +60,7 @@ bool PeerMan::updateChange(const Change &change) {
     try {
       // Use our custom applier instead of dtl
       std::string patchedBytes =
-          applyUnifiedDiff(baseLines, change.payload_bytes);
+      applyUnifiedDiff(baseLines, change.payload_bytes);
       file_helpers::writeAtomic(targetPath, patchedBytes);
     } catch (const std::exception &e) {
       return false;
@@ -69,4 +69,15 @@ bool PeerMan::updateChange(const Change &change) {
     return true;
   }
   return false;
+}
+
+std::vector<std::string>
+PeerMan::applyChanges(const std::vector<Change> &changeQueue) {
+  std::vector<std::string> mismatch;
+
+  for (const Change &c : changeQueue)
+    if (!updateChange(c))
+      mismatch.push_back(c.file_name);
+
+  return mismatch;
 }

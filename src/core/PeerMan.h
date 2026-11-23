@@ -15,6 +15,7 @@ private:
     public:
    explicit PeerMan(const std::string &);
    bool updateChange(const Change&);
+   std::vector<std::string> applyChanges(const std::vector<Change> &changeQueue);
 
 
 };
