@@ -160,3 +160,11 @@ const std::vector<Change> RootMGR::changes() {
   ChangeQueue.clear();
   return temp;
 }
+
+std::vector<Change> RootMGR::AllChanges() const {
+  std::vector<Change> changes;
+  for (const auto &f : file_Queue) {
+    changes.push_back(f->getChange(false));
+  }
+  return changes;
+}

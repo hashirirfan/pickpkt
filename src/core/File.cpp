@@ -4,10 +4,8 @@
 #include <filesystem>
 #include <fstream>
 
-#include <filesystem>
-namespace file_helpers {
-    // getChange helpers
 
+namespace file_helpers {
     std::string readRaw(const std::string &path) {
         std::ifstream in(path, std::ios::binary);
         if (!in)
@@ -16,6 +14,7 @@ namespace file_helpers {
         ss << in.rdbuf();
         return ss.str();
     }
+
 
     std::vector<std::string> splitLines(const std::string &data) {
         std::vector<std::string> lines;
@@ -31,11 +30,7 @@ namespace file_helpers {
         return lines;
     }
 
-    /**
-     *
-     * @param path
-     * @return Hash of file at given path
-     */
+
 
     void writeAtomic(const std::filesystem::path &target, const std::string &data) {
         namespace fs = std::filesystem;
@@ -67,7 +62,6 @@ namespace file_helpers {
                 throw std::runtime_error("writeAtomic: failed writing to " +
                                          tmpPath.string());
             }
-            // out closes here via RAII
         }
 
         // 3. Atomically replace the target file
@@ -81,19 +75,73 @@ namespace file_helpers {
         }
     }
 } // namespace file_helpers
+
+/*
+ * [ FILE ]
+ */
 File::File(const std::filesystem::path &path)
     : file_name(path), file_type(FileType::UNKNOWN) {
 }
 
+
 FileType File::getFileType() const { return file_type; }
 
+bool File::isTextFile(const std::filesystem::path &p) {
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(p, ec))
+        return false;
+
+    std::ifstream f(p, std::ios::binary);
+    if (!f)
+        return false;
+
+    char buf[8192];
+    f.read(buf, sizeof(buf));
+    std::streamsize n = f.gcount();
+
+    return std::find(buf, buf + n, '\0') == buf + n; // no NUL byte => text
+}
+
 File::~File() = default;
+
+std::unique_ptr<File> File::create(const std::filesystem::path &path) {
+    {
+        std::ifstream in(path, std::ios::binary);
+        if (!in)
+            return nullptr;
+    }
+
+    // Allocate appropriate derived class
+    if (isTextFile(path)) {
+        return std::make_unique<TextFile>(path);
+    }
+    return std::make_unique<BinaryFile>(path);
+}
+
+const std::filesystem::path &File::getPath() const {
+    return file_name;
+}
+
+
+/*
+ *  [BINARY FILE]
+ */
+BinaryFile::BinaryFile(const std::filesystem::path &path) : File(path) {
+    file_type = FileType::BINARY;
+}
 
 Change BinaryFile::getChange(const bool &normal) const {
     return Change{
         ChangeKind::FULL, 0, file_name.filename().string(),
         file_helpers::readRaw(file_name)
     };
+}
+
+/*
+ *  [ TEXT FILE ]
+ */
+TextFile::TextFile(const std::filesystem::path &path) : File(path) {
+    file_type = FileType::TEXT;
 }
 
 Change TextFile::getChange(const bool &normal) const {
@@ -131,45 +179,6 @@ Change TextFile::getChange(const bool &normal) const {
     };
 }
 
-bool File::isTextFile(const std::filesystem::path &p) {
-    std::error_code ec;
-    if (!std::filesystem::is_regular_file(p, ec))
-        return false;
-
-    std::ifstream f(p, std::ios::binary);
-    if (!f)
-        return false;
-
-    char buf[8192];
-    f.read(buf, sizeof(buf));
-    std::streamsize n = f.gcount();
-
-    return std::find(buf, buf + n, '\0') == buf + n; // no NUL byte => text
-}
-
-std::unique_ptr<File> File::create(const std::filesystem::path &path) {
-    {
-        std::ifstream in(path, std::ios::binary);
-        if (!in)
-            return nullptr;
-    }
-
-    // Allocate appropriate derived class
-    if (isTextFile(path)) {
-        return std::make_unique<TextFile>(path);
-    }
-    return std::make_unique<BinaryFile>(path);
-}
-
-// Binary File COnstruction
-BinaryFile::BinaryFile(const std::filesystem::path &path) : File(path) {
-    file_type = FileType::BINARY;
-}
-
-TextFile::TextFile(const std::filesystem::path &path) : File(path) {
-    file_type = FileType::TEXT;
-}
-
 bool TextFile::isNewFile() const {
     // snapshot directory
     const std::filesystem::path self_dir =
@@ -186,9 +195,4 @@ void TextFile::saveSnapshot() const {
     std::filesystem::path snapshotPath =
             file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
     file_helpers::writeAtomic(snapshotPath, file_helpers::readRaw(file_name));
-}
-
-
-const std::filesystem::path &File::getPath() const {
-    return file_name;
 }

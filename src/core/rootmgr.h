@@ -31,6 +31,7 @@ public:
   void update(); // call the wather's getEvents() to get a list of changed files, and run getChange() on them,
   const std::vector<Change> changes(); //return changeQueue vector being updated by update()
   const std::vector<Change> ReqChanges(std::vector<std::string> &); // return change for a specific file as per the request of network
+ std::vector<Change> AllChanges() const ;
 
   const std::vector<std::unique_ptr<File>> &files() const { return file_Queue; }
 };

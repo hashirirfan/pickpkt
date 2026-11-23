@@ -6,13 +6,11 @@
 
 class PeerMan {
 private:
-    std::string peer_ID;
+    std::string peer_ID; //this becomes the name of peer folder in .pickpkt/peers/<peer_ID>/
     std::filesystem::path peer_path;
     public:
    explicit PeerMan(const std::string &);
    bool updateChange(const Change&);
-
-
 };
 
 

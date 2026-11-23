@@ -9,9 +9,13 @@
 extern std::filesystem::path root_dir;
 
 namespace file_helpers {
-std::string readRaw(const std::string &path);
+  // getChange helpers
+  // readRaw() -> read raw bytes of a  file into a string
+  std::string readRaw(const std::string &path);
+     // @return vector of lines from the raw data output by readRaw()
 std::vector<std::string> splitLines(const std::string &data);
 
+     // --> Write the data to target using a safe , temp-file method
 void writeAtomic(const std::filesystem::path &target, const std::string &data);
 
 } // helper funcs for getChange() and updateChange()
@@ -29,7 +33,7 @@ class File {
 protected:
   std::filesystem::path file_name;
   FileType file_type;
-  static bool isTextFile(const std::filesystem::path &p);
+  static bool isTextFile(const std::filesystem::path &p); //pretty self explanatory
 
 public:
   explicit File(const std::filesystem::path &path); //  Constructor
@@ -37,10 +41,13 @@ public:
   virtual ~File() = default;
 
   virtual Change getChange(const bool &) const = 0 ; // return update made to file
-  FileType getFileType() const;
+  FileType getFileType() const;// return file type
   const std::filesystem::path &getPath() const; //return the path of the file
   static std::unique_ptr<File> create(const std::filesystem::path &path); // smartly create a unique object of either binary or text type
 };
+
+
+
 // --- Binary File Class ---
 class BinaryFile : public File {
 public:
@@ -53,7 +60,7 @@ class TextFile : public File {
 public:
   explicit TextFile(const std::filesystem::path &path);// Text File Constructor
   Change getChange(const bool &) const override;
-  bool isNewFile() const;
+  bool isNewFile() const;// determine if a snapshot of 'this' TextFile Object exists
   void saveSnapshot() const; // make a copy of the file in self directory for next iteration of diff, (getChange() returns a diff of nth version and n-1th version of a file)
 };
 

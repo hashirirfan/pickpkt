@@ -1,11 +1,4 @@
 #include "watcher.h"
-// watcher.cpp - implementation of Watcher
-//
-// both save styles:
-//   - in-place write          -> IN_CLOSE_WRITE
-//   - write temp + rename     -> IN_MOVED_TO
-
-
 #include <sys/inotify.h>
 #include <unistd.h>
 
@@ -28,24 +21,23 @@ bool all_digits(const std::string &s) {
 bool is_editor_noise(const std::string &name) {
     if (name.empty()) return true;
 
-    // Vim / nvim swap files: .file.swp, .file.swo, .file.swx, .file.swpx
+    //ignores  swap files made by editors that save stuff atomically
     if (name[0] == '.' &&
         (name.ends_with(".swp") || name.ends_with(".swo") ||
          name.ends_with(".swx") || name.ends_with(".swpx")))
         return true;
 
-    // Backup files: file~
+    // ignore files with ~ at end
     if (name.ends_with("~")) return true;
 
-    // Vim's "can I write to this directory?" probe file (4913, 5036, ...)
+    // vim creates digit only names, like 4123, 4193, and stuff, so we ignore all filenames, that are only digits
     if (all_digits(name)) return true;
 
-    // Emacs lock files (.#file) and autosave files (#file#)
     if (name.starts_with(".#")) return true;
     if (name.size() > 2 && name.front() == '#' && name.back() == '#')
         return true;
 
-    // Generic temp files
+    // Generic temp files also  ignored
     if (name.ends_with(".tmp") || name.ends_with(".temp")) return true;
 
     return false;

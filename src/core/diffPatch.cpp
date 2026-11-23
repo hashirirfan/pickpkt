@@ -1,8 +1,10 @@
+#pragma once
 #include <vector>
 #include <string>
 #include <sstream>
 #include <stdexcept>
 
+// dtl doesn't have an out of the box function for merging diffs, so it's upto us to do it
 std::string applyUnifiedDiff(const std::vector<std::string>& baseLines, const std::string& diffText) {
     std::istringstream diffStream(diffText);
     std::string line;
