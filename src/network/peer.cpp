@@ -193,7 +193,7 @@ std::vector<PeerInfo> PeerManager::getPeers() const {
   std::vector<PeerInfo> peers;
 
   for (const Peer &p : peerList) {
-    peers.push_back({p.getID(), p.getName(), p.getAddress()});
+    peers.push_back({p.getID(), p.getName(), p.getAddress(), p.isActive()});
   }
 
   return peers;

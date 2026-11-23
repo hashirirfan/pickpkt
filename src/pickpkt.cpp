@@ -41,8 +41,20 @@ int main(int argc, char **argv) {
     for (PeerInfo &peer : peers) {
       std::vector<Change> incomingChanges{nMan.getChanges(peer.id)};
 
-      for (Change &change : incomingChanges)
-        peerManagers.at(peer.name).updateChange(change);
+      std::vector<std::string> mismatches{
+      peerManagers.at(peer.name).applyChanges(incomingChanges)};
+
+      nMan.sendRequests(mismatches, peer.id);
+      std::vector<std::string> incomingReqs = nMan.getRequests(peer.id);
+
+      if (incomingReqs.size()) {
+        std::cout << "Peer (" << peer.name << ") requested some files !!\n";
+
+        int ctr{};
+
+        for (auto &name : incomingReqs)
+          std::cout << "[" << ++ctr << "] : " << name << "\n";
+      }
     }
   }
 
