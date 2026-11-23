@@ -58,30 +58,35 @@ void NetworkManger::handleNetwork() {
   tcpMan.acceptCon(*this, peerLocator, node_id);
 }
 
+std::string NetworkManger::encodeChange(const Change &c) {
+  std::ostringstream stream(std::ios::binary);
+
+  long unsigned int nameBytes{c.file_name.size()};
+  long unsigned int dataBytes{c.payload_bytes.size()};
+  // totalBytes excluding the header, hash and kind which make about 21 bytes
+  long unsigned int totalBytes{nameBytes + dataBytes + 5};
+
+  // Writing header in the stream
+  // Only writing data size and total size as the other can be calculated on
+  // runtime
+  stream.write(reinterpret_cast<const char *>(&totalBytes), 8);
+  stream.write(reinterpret_cast<const char *>(&dataBytes), 8);
+
+  const auto kind = static_cast<std::underlying_type_t<ChangeKind>>(c.kind);
+  stream.write(reinterpret_cast<const char *>(&kind), 1);
+  stream.write(reinterpret_cast<const char *>(&c.hash), 4);
+  stream.write(c.file_name.data(), c.file_name.size());
+  stream.write(c.payload_bytes.data(), c.payload_bytes.size());
+
+  const auto peerList = getPeerIDs();
+
+  return stream.str();
+}
+
 void NetworkManger::sendChanges(const std::vector<Change> &queue) {
   for (const Change &c : queue) {
-    std::ostringstream stream(std::ios::binary);
-
-    long unsigned int nameBytes{c.file_name.size()};
-    long unsigned int dataBytes{c.payload_bytes.size()};
-    // totalBytes excluding the header, hash and kind which make about 21 bytes
-    long unsigned int totalBytes{nameBytes + dataBytes + 5};
-
-    // Writing header in the stream
-    // Only writing data size and total size as the other can be calculated on
-    // runtime
-    stream.write(reinterpret_cast<const char *>(&totalBytes), 8);
-    stream.write(reinterpret_cast<const char *>(&dataBytes), 8);
-
-    const auto kind = static_cast<std::underlying_type_t<ChangeKind>>(c.kind);
-    stream.write(reinterpret_cast<const char *>(&kind), 1);
-    stream.write(reinterpret_cast<const char *>(&c.hash), 4);
-    stream.write(c.file_name.data(), c.file_name.size());
-    stream.write(c.payload_bytes.data(), c.payload_bytes.size());
-
-    const auto peerList = getPeerIDs();
-
-    std::string finalData{stream.str()};
+    const auto  peerList = getPeerIDs();
+    std::string finalData{encodeChange(c)};
 
     // Send the Change to every connected peer
     for (unsigned int peer_id : peerList) {
@@ -138,6 +143,15 @@ void NetworkManger::sendPings() {
 
   // Update the time of last ping
   lastPing = std::chrono::steady_clock::now();
+}
+
+void NetworkManger::sendAllToNew(const std::vector<Change> &queue) {
+  while (!newPeers.empty()) {
+    for (const Change &c : queue)
+      newPeers.top()->sendMsg(encodeChange(c));
+
+    newPeers.pop();
+  }
 }
 
 std::vector<Change> NetworkManger::getChanges(unsigned int peer_id) {

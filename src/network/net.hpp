@@ -19,6 +19,8 @@ public:
                unsigned int peer_id); // Also has to know which peer to request
   void sendPings();                   // Send ping to everyone
 
+  void sendAllToNew(const std::vector<Change> &queue);
+
   // Both funcs also request the peer to parse its buffer
   std::vector<Change>      getChanges(unsigned int peer_id);
   std::vector<std::string> getRequests(unsigned int peer_id);
@@ -33,4 +35,6 @@ private:
   std::chrono::steady_clock::time_point lastPing; // when last ping was sent
 
   void announcePresence();
+
+  std::string encodeChange(const Change &c);
 };

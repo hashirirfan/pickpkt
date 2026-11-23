@@ -4,6 +4,7 @@
 #include "sock.hpp"
 
 #include <chrono>
+#include <stack>
 #include <string>
 #include <vector>
 
@@ -87,7 +88,8 @@ public:
   void resetRequests(unsigned int peer_id);
 
 protected:
-  std::vector<Peer> peerList;
+  std::vector<Peer>  peerList; // Peers that have been connected so far
+  std::stack<Peer *> newPeers; // Peers added for first time
 
   int getPeer(unsigned int peer_id) const;
 };

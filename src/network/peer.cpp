@@ -134,6 +134,9 @@ void PeerManager::newPeer(unsigned int id, std::string source, int fd,
   {
     std::cout << "Added new Peer: " << id << " at " << addr << "\n";
     peerList.push_back(Peer{id, source, fd, addr});
+
+    // Stacking up the new peers, to send them prev data one by one
+    newPeers.push(&peerList.at(peerList.size() - 1));
   } else // Reconnecting
   {
     std::cout << "Reconnected with: " << id << " at " << addr << "\n";

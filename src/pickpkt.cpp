@@ -22,6 +22,9 @@ int main(int argc, char **argv) {
     // Find, broadcast, add, manage peers
     nMan.handleNetwork();
 
+    // Send prev files to new peers
+    nMan.sendAllToNew(rootSyncer.AllChanges());
+
     // Create PeerMan for new peers
     std::vector<PeerInfo> peers{nMan.getPeers()};
 
