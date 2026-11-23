@@ -1,7 +1,3 @@
-//
-// Created by hashir on 11/13/26.
-//
-
 #include "rootmgr.h"
 #include "File.h"
 
@@ -163,4 +159,12 @@ const std::vector<Change> RootMGR::changes() {
   std::vector<Change> temp = ChangeQueue;
   ChangeQueue.clear();
   return temp;
+}
+
+std::vector<Change> RootMGR::AllChanges() const {
+  std::vector<Change> changes;
+  for (const auto &f : file_Queue) {
+    changes.push_back(f->getChange(false));
+  }
+  return changes;
 }

@@ -1,7 +1,3 @@
-//
-// Created by hashir on 11/12/26.
-//
-
 #ifndef PICKPKT_FILES_H
 #define PICKPKT_FILES_H
 #include "CRC.h"
@@ -13,52 +9,59 @@
 extern std::filesystem::path root_dir;
 
 namespace file_helpers {
-std::string readRaw(const std::string &path);
+  // getChange helpers
+  // readRaw() -> read raw bytes of a  file into a string
+  std::string readRaw(const std::string &path);
+     // @return vector of lines from the raw data output by readRaw()
 std::vector<std::string> splitLines(const std::string &data);
 
+     // --> Write the data to target using a safe , temp-file method
 void writeAtomic(const std::filesystem::path &target, const std::string &data);
 
-} // namespace file_helpers
+} // helper funcs for getChange() and updateChange()
 
-enum class FileType { UNKNOWN = 0, BINARY, TEXT };
-enum class ChangeKind : char { FULL, PATCH };
+enum class FileType { UNKNOWN = 0, BINARY, TEXT }; //binary and text files are defined behavior for now
+enum class ChangeKind : char { FULL, PATCH }; //new file = full, updated file = patch (diff)
 struct Change {
-  ChangeKind kind;
-  uint32_t hash;
-  std::string file_name;
-  std::string payload_bytes;
+  ChangeKind kind; // ChangeKind
+  uint32_t hash; //hash of (n-1)th change, in case of diff
+  std::string file_name; // name of file  (needed for Peer-side)
+  std::string payload_bytes; //Raw bytes of the file
 };
 
 class File {
 protected:
   std::filesystem::path file_name;
   FileType file_type;
-  static bool isTextFile(const std::filesystem::path &p);
+  static bool isTextFile(const std::filesystem::path &p); //pretty self explanatory
 
 public:
   explicit File(const std::filesystem::path &path); //  Constructor
 
-  virtual ~File();
+  virtual ~File() = default;
 
-  virtual Change getChange(const bool &) const; // return update made to file
-  FileType getFileType() const;
-  const std::filesystem::path &getPath() const { return file_name; }
-
-  static std::unique_ptr<File> create(const std::filesystem::path &path);
+  virtual Change getChange(const bool &) const = 0 ; // return update made to file
+  FileType getFileType() const;// return file type
+  const std::filesystem::path &getPath() const; //return the path of the file
+  static std::unique_ptr<File> create(const std::filesystem::path &path); // smartly create a unique object of either binary or text type
 };
 
+
+
+// --- Binary File Class ---
 class BinaryFile : public File {
 public:
   explicit BinaryFile(const std::filesystem::path &path);
   Change getChange(const bool &) const override;
 };
 
+// --- Text File Class ---
 class TextFile : public File {
 public:
-  explicit TextFile(const std::filesystem::path &path);
+  explicit TextFile(const std::filesystem::path &path);// Text File Constructor
   Change getChange(const bool &) const override;
-  bool isNewFile() const;
-  void saveSnapshot() const;
+  bool isNewFile() const;// determine if a snapshot of 'this' TextFile Object exists
+  void saveSnapshot() const; // make a copy of the file in self directory for next iteration of diff, (getChange() returns a diff of nth version and n-1th version of a file)
 };
 
 #endif // PICKPKT_FILES_H
