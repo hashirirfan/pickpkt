@@ -12,6 +12,7 @@ struct PeerInfo {
   unsigned int id;
   std::string  name;
   std::string  address;
+  bool         isActive;
 };
 
 enum class PeerStatus : char { ACTIVE, STALE };
