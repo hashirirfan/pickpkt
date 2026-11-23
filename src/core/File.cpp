@@ -102,8 +102,6 @@ bool File::isTextFile(const std::filesystem::path &p) {
     return std::find(buf, buf + n, '\0') == buf + n; // no NUL byte => text
 }
 
-File::~File() = default;
-
 std::unique_ptr<File> File::create(const std::filesystem::path &path) {
     {
         std::ifstream in(path, std::ios::binary);

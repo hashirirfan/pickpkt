@@ -20,6 +20,8 @@ void writeAtomic(const std::filesystem::path &target, const std::string &data);
 
 } // helper funcs for getChange() and updateChange()
 
+std::string applyUnifiedDiff(const std::vector<std::string>& baseLines, const std::string& diffText);
+
 enum class FileType { UNKNOWN = 0, BINARY, TEXT }; //binary and text files are defined behavior for now
 enum class ChangeKind : char { FULL, PATCH }; //new file = full, updated file = patch (diff)
 struct Change {
