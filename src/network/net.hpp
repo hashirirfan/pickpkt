@@ -26,6 +26,7 @@ public:
 private:
   unsigned int      node_id; // To identify each device
   std::string       node_name;
+  Socket            broadcastSock{SOCK_DGRAM, POLLOUT};
   Finder            peerLocator{"7050"};
   ConnectionManager tcpMan{"7040"};
 

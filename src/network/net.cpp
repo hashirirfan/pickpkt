@@ -27,6 +27,7 @@ NetworkManger::NetworkManger(std::string name) : node_id{}, node_name{name} {
     file_helpers::writeAtomic(root_dir / ".pickpkt" / "node", stream.str());
   }
 
+  broadcastSock.enableBroadcast();
   std::cout << ":: Node ID: " << node_id << "\n";
 }
 
@@ -166,15 +167,9 @@ std::vector<std::string> NetworkManger::getRequests(unsigned int peer_id) {
 }
 
 void NetworkManger::announcePresence() {
-  Socket broadcastSock{SOCK_DGRAM, POLLOUT};
-  broadcastSock.enableBroadcast();
-
   std::ostringstream msg;
   // Using '/' as delimiter
   msg << "/" << std::setw(6) << std::setfill('0') << node_id << "," << node_name
       << "/";
-
   broadcastSock.broadcastMsg(msg.str());
-
-  broadcastSock.close();
 }
