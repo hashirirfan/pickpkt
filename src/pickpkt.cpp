@@ -48,7 +48,10 @@ int main(int argc, char **argv) {
       peerManagers.at(peer.name).applyChanges(incomingChanges)};
 
       nMan.sendRequests(mismatches, peer.id);
-      std::vector<std::string> incomingReqs = nMan.getRequests(peer.id);
+      std::vector<std::string> incomingReqs{nMan.getRequests(peer.id)};
+
+      // Send the Changes that are requested
+      nMan.sendChanges(rootSyncer.ReqChanges(incomingReqs), peer.id);
 
       if (incomingReqs.size()) {
         std::cout << "Peer (" << peer.name << ") requested some files !!\n";

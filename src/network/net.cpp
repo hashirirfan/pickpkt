@@ -83,17 +83,23 @@ std::string NetworkManger::encodeChange(const Change &c) {
   return stream.str();
 }
 
-void NetworkManger::sendChanges(const std::vector<Change> &queue) {
+// Will send changes to every peer; if explicitly no peer_id is given
+void NetworkManger::sendChanges(const std::vector<Change> &queue,
+                                unsigned int               peer_id) {
   for (const Change &c : queue) {
     const auto  peerList = getPeerIDs();
     std::string finalData{encodeChange(c)};
 
-    // Send the Change to every connected peer
-    for (unsigned int peer_id : peerList) {
-      std::cout << "Sending Change of " << c.file_name << " to: " << peer_id
+    if (peer_id) { // Explicit peer_id was given
+      std::cout << "Sending Change of " << c.file_name << "only to: " << peer_id
                 << "\n";
       sendMessage(peer_id, finalData);
-    }
+    } else // Send the Change to every connected peer
+      for (unsigned int pid : peerList) {
+        std::cout << "Sending Change of " << c.file_name << " to: " << pid
+                  << "\n";
+        sendMessage(pid, finalData);
+      }
   }
 }
 

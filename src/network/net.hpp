@@ -13,7 +13,7 @@ public:
   void handleNetwork();
 
   bool send(unsigned int peer, std::string msg);
-  void sendChanges(const std::vector<Change> &queue);
+  void sendChanges(const std::vector<Change> &queue, unsigned int peer_id = 0);
   void
   sendRequests(const std::vector<std::string> &files,
                unsigned int peer_id); // Also has to know which peer to request
