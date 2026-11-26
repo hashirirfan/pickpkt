@@ -6,6 +6,9 @@
 #include <chrono>
 #include <vector>
 
+#define UDP_PORT "7050"
+#define TCP_PORT "7040"
+
 class NetworkManger : public PeerManager {
 public:
   NetworkManger(std::string name);
@@ -20,6 +23,7 @@ public:
   void sendPings();                   // Send ping to everyone
 
   void sendAllToNew(const std::vector<Change> &queue);
+  bool anyNewPeer() const;
 
   // Both funcs also request the peer to parse its buffer
   std::vector<Change>      getChanges(unsigned int peer_id);
@@ -29,8 +33,8 @@ private:
   unsigned int      node_id; // To identify each device
   std::string       node_name;
   Socket            broadcastSock{SOCK_DGRAM, POLLOUT};
-  Finder            peerLocator{"7050"};
-  ConnectionManager tcpMan{"7040"};
+  Finder            peerLocator{UDP_PORT};
+  ConnectionManager tcpMan{TCP_PORT};
 
   std::chrono::steady_clock::time_point lastPing; // when last ping was sent
 

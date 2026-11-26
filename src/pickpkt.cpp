@@ -1,9 +1,9 @@
 #include "core/PeerMan.h"
 #include "core/rootmgr.h"
+#include "io/io.hpp"
 #include "network/net.hpp"
 #include "network/peer.hpp"
 
-#include <iostream>
 #include <unordered_map>
 #include <vector>
 
@@ -14,7 +14,7 @@ int main(int argc, char **argv) {
     return 1;
 
   NetworkManger nMan{argv[1]};
-  RootMGR       rootSyncer{"test"};
+  RootMGR       rootSyncer{root_dir};
 
   std::unordered_map<std::string, PeerMan> peerManagers;
 
@@ -23,7 +23,8 @@ int main(int argc, char **argv) {
     nMan.handleNetwork();
 
     // Send prev files to new peers
-    nMan.sendAllToNew(rootSyncer.AllChanges());
+    if (nMan.anyNewPeer())
+      nMan.sendAllToNew(rootSyncer.AllChanges());
 
     // Create PeerMan for new peers
     std::vector<PeerInfo> peers{nMan.getPeers()};
@@ -52,15 +53,6 @@ int main(int argc, char **argv) {
 
       // Send the Changes that are requested
       nMan.sendChanges(rootSyncer.ReqChanges(incomingReqs), peer.id);
-
-      if (incomingReqs.size()) {
-        std::cout << "Peer (" << peer.name << ") requested some files !!\n";
-
-        int ctr{};
-
-        for (auto &name : incomingReqs)
-          std::cout << "[" << ++ctr << "] : " << name << "\n";
-      }
     }
   }
 

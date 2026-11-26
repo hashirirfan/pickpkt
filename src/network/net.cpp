@@ -160,6 +160,8 @@ void NetworkManger::sendAllToNew(const std::vector<Change> &queue) {
   }
 }
 
+bool NetworkManger::anyNewPeer() const { return !newPeers.empty(); }
+
 std::vector<Change> NetworkManger::getChanges(unsigned int peer_id) {
   int index = getPeer(peer_id);
 
