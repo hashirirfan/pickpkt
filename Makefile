@@ -9,10 +9,12 @@ SRC_DIRS:= src src/core src/network
 
 SRC:= $(foreach D, $(SRC_DIRS), $(wildcard ${D}/*.cpp))
 OBJ:= $(SRC:%=${BUILD_DIR}/%.o)
+DEPS:= $(OBJ:%.o=%.d)
 
 BINARY:=${BUILD_DIR}/${NAME}
 RELEASE_BIN:=${BUILD_DIR}/release/${NAME}
 
+DEP_FLAGS:= -MMD -MP
 CFLAGS:=-Wall -Wextra 
 DEBUG_FLAGS:= -g -fsanitize=address
 LIB_FLAGS:= 
@@ -23,9 +25,14 @@ ${BINARY}: ${OBJ}
 
 ${BUILD_DIR}/%.cpp.o: %.cpp 
 	mkdir -p $(dir $@)
-	${CC} ${CFLAGS} -I${INCLUDE_DIR} -c $< -o $@
+	${CC} ${CFLAGS} ${DEP_FLAGS} -I${INCLUDE_DIR} -c $< -o $@
 
 run: ${BINARY}
 	${BINARY}
+
+clean:
+	rm -Rf ${BUILD_DIR}/*
+
+-include ${DEPS}
 
 .PHONY: ${BINARY}
