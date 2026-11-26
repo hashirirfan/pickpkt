@@ -5,7 +5,7 @@ INCLUDE_DIR:=include
 LIB_DIR:=lib
 BUILD_DIR:=bin
 
-SRC_DIRS:= src src/core src/network
+SRC_DIRS:= src src/core src/network src/io
 
 SRC:= $(foreach D, $(SRC_DIRS), $(wildcard ${D}/*.cpp))
 OBJ:= $(SRC:%=${BUILD_DIR}/%.o)
