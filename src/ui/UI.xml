@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window Title="p2pc - Code Sync" Width="1450" Height="850" MinWidth="1050" Theme="theme.xml">
+	<vbox>
+		<Border Class="top-navbar" Padding="6">
+			<Hbox Spacing="12">
+				<Spacer Slot.Fill="0.2"/>
+				<Label Class="app-title" Slot.VAlign="Center" Wrap="false" Text="PickPkt" TextAlign="Center" Markdown="true" Selectable="false" TextSize="17">**P2PC** - Code Sync Application</Label>
+				<Border Class="node-pill" Metric.CornerRadius="14" Padding="8" Slot.VAlign="Center">
+					<Label Class="muted-label" TextSize="13" Text="Node: 866791">Node-f231ef</Label>
+				</Border>
+				<Spacer Slot.Fill="16"/>
+				<Button Slot.VAlign="Center" Text="INSERT" Name="InsertButton" Class="insert-action" OnClicked="chunk.InsertButton"/>
+				<Button Slot.VAlign="Center" Text="RAW" Name="InsertModeButton" Class="mode-toggle" OnClicked="chunk.InsertModeButton"/>
+				<TextInput Name="Search_Peers" Class="peer-search" Slot.VAlign="Center" Width="200" Placeholder="Enter Peer Name" Height="36"/>
+				<Button Text="Light" Slot.VAlign="Center" Class="mode-toggle" OnClicked="LightToggle"/>
+				<Spacer Slot.Fill="1"/>
+			</Hbox>
+		</Border>
+		<Splitter Height="120" Slot.HAlign="Fill" Slot.VAlign="Fill" Slot.Fill="1" Metric.CornerRadius="0" Metric.BorderWidth="0" Metric.Spacing="0" Metric.Indent="0" Metric.SplitterSize="8" Metric.CheckSize="0">
+			<vbox Slot.Fill="0.5">
+				<Border>
+					<vbox>
+						<Border Class="local-header" Padding="14,4,8,4">
+							<Hbox Spacing="6">
+								<Label Class="local-accent" TextSize="14" Markdown="true" Slot.VAlign="Center" Wrap="false">**YOU**</Label>
+								<Label Class="local-accent" TextSize="14" Slot.VAlign="Center">My Root:</Label>
+								<Label Name="LocalPath" Class="normal-label" TextSize="14" Slot.VAlign="Center">No Root exists</Label>
+								<Spacer Slot.Fill="1"/>
+								<Button Style="Primary" Metric.CornerRadius="8" OnClicked="editor.save">Save</Button>
+								<Border Class="node-pill" Padding="14,6,14,6">
+									<Label TextSize="11" Class="muted-label">In SYNC 5 files</Label>
+								</Border>
+							</Hbox>
+						</Border>
+						<Border Class="local-pathbar" Padding="8,0,8,0">
+							<Hbox Height="29">
+								<Label TextSize="14" Class="local-accent" Name="Local_FolderName" Markdown="true" Wrap="false" Slot.VAlign="Center">**src** /</Label>
+								<Label TextSize="14" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="LocalCurrentFile">sync.cpp</Label>
+							</Hbox>
+						</Border>
+					</vbox>
+				</Border>
+				<Hbox Slot.Fill="20">
+					<TreeView Slot.Fill="0.3" Name="local_file_explorer" Class="local-tree"/>
+					<TextEditor Name="local_code" Language="C++" LineNumbers="true" TextSize="13" Slot.Fill="1" Class="local-editor"/>
+				</Hbox>
+			</vbox>
+			<vbox Slot.Fill="0.5">
+				<Border>
+					<vbox>
+						<Border Class="peer-header" Padding="14,4,8,4">
+							<Hbox Spacing="4">
+								<Button Text="Subhani" Class="peer-button"/>
+								<Button Text="Saim" Class="peer-button"/>
+								<Button Text="Hashir" Class="peer-button"/>
+								<Button Text="AbdurRehman" Class="peer-button"/>
+							</Hbox>
+						</Border>
+						<Border Class="peer-pathbar" Padding="8,0,8,0">
+							<Hbox Height="29">
+								<Label TextSize="14" Class="peer-accent" Markdown="true" Wrap="false" Slot.VAlign="Center" Name="Parent_PeerPath">**src** /</Label>
+								<Label TextSize="14" Class="peer-accent" Wrap="false" Slot.VAlign="Center" Name="PeerPath">Peers/</Label>
+								<Label TextSize="14" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="PeerCurrentFile">sync.cpp</Label>
+							</Hbox>
+						</Border>
+					</vbox>
+				</Border>
+				<Hbox Slot.Fill="20">
+					<TreeView Slot.Fill="0.3" Name="peer_file_explorer" Class="peer-tree"/>
+					<TextEditor Name="peer_code" Language="C++" LineNumbers="true" ReadOnly="true" TextSize="13" Slot.Fill="1" Class="peer-editor"/>
+				</Hbox>
+			</vbox>
+		</Splitter>
+	</vbox>
+</Window>
