@@ -1,517 +1,640 @@
+#pragma once
 
+#include "../io/io.hpp"
+#include "../network/peer.hpp"
+#include <filesystem>
 #include <iostream>
-#include <fstream>
+#include <raven.hpp>
+#include <sstream>
 #include <string>
-#include <iterator>
 #include <unordered_map>
 #include <vector>
-#include <sstream>
-#include <raven.hpp>
-#include <filesystem>
 
-
-
+//-----------------------------------------------------------------------------------------
 namespace fs = std::filesystem;
 
-struct chunk_info
-{
-    int saved_line = 0;
-    int saved_column = 0;
-    bool cursor_saved = false;
-    std::string selected_chunk;
+class chunk_info {
+  std::string selected_chunk;
+
+public:
+  std::string get_selected_chunk() const { return selected_chunk; }
+  void        set_selected_chunk(std::string selected_chunk) {
+    this->selected_chunk = selected_chunk;
+  }
 };
 
-struct FilePane
-{
-    std::string folderPath;
-    std::string folderName;
-    
-    Rid tree = R_INVALID_ID;
-    Rid editor = R_INVALID_ID;
+class cursor_info {
+  int  saved_line   = 0;
+  int  saved_column = 0;
+  bool cursor_saved = false;
 
-    std::unordered_map<Rid, fs::path> item_paths;
+public:
+  int  get_saved_line() const { return saved_line; }
+  int  get_saved_column() const { return saved_column; }
+  bool is_cursor_saved() const { return cursor_saved; }
 
-    fs::path current_file;
+  void set_saved_line(int saved_line) { this->saved_line = saved_line; }
+  void set_saved_column(int saved_column) { this->saved_column = saved_column; }
+  void set_is_cursor_saved(bool cursor_saved) {
+    this->cursor_saved = cursor_saved;
+  }
 };
 
-struct AppState
-{
-    FilePane local;
-    FilePane peer;
+class FilePane {
+  std::string folderPath = "";
+  std::string folderName = "";
 
-    Rid insert_button=R_INVALID_ID;
-    bool insert_mode=true;
-    raven::Window window;
-    chunk_info cursor;
+  Rid tree   = R_INVALID_ID;
+  Rid editor = R_INVALID_ID;
 
-};
+  std::unordered_map<Rid, std::string> item_filenames;
 
-AppState s;
+  std::string current_file;
+  std::string peer_name;
 
-void toggle_insert_mode(Rid sender,const char * action,void * user_data)
-{
-    if(s.insert_mode)
-    {
-        s.insert_mode=false;
-        Rid insert_mode = Rwidget_find(s.window,"InsertModeButton");
-        Rbutton_set_text(insert_mode,"CHUNK");
+  bool peer_pane = false;
+
+public:
+  const std::string &get_folder_path() const { return folderPath; }
+
+  const std::string &get_folder_name() const { return folderName; }
+
+  Rid get_tree() const { return tree; }
+
+  Rid get_editor() const { return editor; }
+
+  const std::string &get_current_file() const { return current_file; }
+
+  void set_tree(Rid tree) { this->tree = tree; }
+
+  void set_editor(Rid editor) { this->editor = editor; }
+
+  void set_folder_path(const std::string &path) { folderPath = path; }
+
+  void set_folder_name(const std::string &name) { folderName = name; }
+
+  void load_root_files() {
+    peer_pane = false;
+    peer_name.clear();
+
+    current_file.clear();
+    item_filenames.clear();
+
+    Rtext_editor_set_text(editor, "");
+    Rtree_view_clear_items(tree);
+
+    Rid root = Rtree_view_add_item(tree, R_INVALID_ID, "My Files");
+
+    if (root == R_INVALID_ID)
+      return;
+
+    std::vector<std::string> files = IO::getRootFiles();
+
+    for (const std::string &filename : files) {
+      Rid item = Rtree_view_add_item(tree, root, filename.c_str());
+
+      if (item != R_INVALID_ID)
+        item_filenames[item] = filename;
     }
-    else
-    {
-        s.insert_mode=true;
-        Rid insert_mode = Rwidget_find(s.window,"InsertModeButton");
-        Rbutton_set_text(insert_mode,"RAW");
-        Rwidget_set_visibility(s.insert_button, R_HIDDEN);
 
+    Rtree_item_set_expanded(root, 1);
+  }
+
+  void load_peer_files(const std::string &peer) {
+    peer_pane = true;
+    peer_name = peer;
+
+    current_file.clear();
+    item_filenames.clear();
+
+    Rtext_editor_set_text(editor, "");
+    Rtree_view_clear_items(tree);
+
+    Rid root = Rtree_view_add_item(tree, R_INVALID_ID, peer.c_str());
+
+    if (root == R_INVALID_ID)
+      return;
+
+    std::vector<std::string> files = IO::getPeerFiles(peer);
+    int                      ctr{};
+
+    std::cout << "Loading new files for: " << peer << " !!\n";
+    for (const std::string &filename : files) {
+      std::cout << "[" << ++ctr << "]: " << filename << "\n";
+      Rid item = Rtree_view_add_item(tree, root, filename.c_str());
+
+      if (item != R_INVALID_ID)
+        item_filenames[item] = filename;
     }
 
-}
+    Rtree_item_set_expanded(root, 1);
+  }
 
-void set_local_cursor()
-{
-    Rtext_editor_get_cursor(s.local.editor,&s.cursor.saved_line,&s.cursor.saved_column);
+  bool open_file(Rid item) {
+    auto found = item_filenames.find(item);
 
-    s.cursor.cursor_saved = true;
-}
+    if (found == item_filenames.end())
+      return false;
 
-void insert_chunk(Rid sender, const char* action, void* user_data)
-{
-    if (!s.cursor.cursor_saved || s.cursor.selected_chunk.empty())
-        return;
+    std::string filename = found->second;
+    std::string contents;
 
-    Rtext_editor_set_cursor(s.local.editor,s.cursor.saved_line,s.cursor.saved_column);
-    Rtext_editor_insert_text(s.local.editor,s.cursor.selected_chunk.c_str());
-    Rwidget_set_visibility(s.insert_button, R_HIDDEN);
-    
-    s.cursor.selected_chunk.clear();
-    s.cursor.cursor_saved = false;
+    if (peer_pane) {
+      contents = IO::getPeerFile(peer_name, filename);
+    } else {
+      contents = IO::getRootFile(filename);
+    }
 
-}
+    Rtext_editor_set_text(editor, contents.c_str());
 
-bool find_nearest_block(int clicked_line,int& start, int& end)
-{
-    const char* text = Rtext_editor_get_text(s.peer.editor);
+    current_file = filename;
 
-    if (!text)
-        return false;
+    return true;
+  }
+
+  void save_file() {
+    if (current_file.empty()) {
+      std::cout << "No file is open!\n";
+      return;
+    }
+
+    const char *contents = Rtext_editor_get_text(editor);
+
+    if (contents == nullptr)
+      return;
+
+    if (!peer_pane) {
+      IO::writeRootFile(current_file, contents);
+    }
+  }
+
+  void clear() {
+    current_file.clear();
+    peer_name.clear();
+    item_filenames.clear();
+
+    Rtext_editor_set_text(editor, "");
+    Rtree_view_clear_items(tree);
+  }
+};
+
+class UI {
+  FilePane local;
+  FilePane peer;
+
+  Rid insert_button = R_INVALID_ID;
+  Rid peer_buttons  = R_INVALID_ID;
+
+  bool insert_mode = true;
+
+  raven::Window window;
+  chunk_info    chunk;
+  cursor_info   cursor;
+
+  std::unordered_map<Rid, std::string> peer_button_names;
+
+public:
+  void update_peers(const std::vector<PeerInfo> &peerinfo) {
+    create_peer_button(peerinfo);
+  }
+
+  bool initialize(const char *xml_file) {
+    if (!raven::init(R_BACKEND_VULKAN)) {
+      std::cout << "Failed to initialize Raven\n";
+      return false;
+    }
+
+    auto created_window = raven::Window::create_from_xml_file(xml_file);
+
+    if (!created_window) {
+      std::cout << "Failed to load " << xml_file << '\n';
+      raven::shutdown();
+      return false;
+    }
+    window = created_window;
+
+    update_state();
+
+    bind_callbacks();
+
+    return true;
+  }
+
+  void run() { raven::wait_frame(0.05); }
+
+  void shutdown() {
+    unbind_callbacks();
+
+    raven::shutdown();
+  }
+
+private:
+  void open_file(FilePane &pane, Rid item) {
+    if (!pane.open_file(item))
+      return;
+
+    Rid PeerCurrentFile  = Rwidget_find(window, "PeerCurrentFile");
+    Rid LocalCurrentFile = Rwidget_find(window, "LocalCurrentFile");
+
+    if (LocalCurrentFile != R_INVALID_ID) {
+      Rlabel_set_text(LocalCurrentFile, local.get_current_file().c_str());
+    }
+
+    if (PeerCurrentFile != R_INVALID_ID) {
+      Rlabel_set_text(PeerCurrentFile, peer.get_current_file().c_str());
+    }
+  }
+
+  void save_file(Rid sender, const char *action, void *user_data) {
+    local.save_file();
+  }
+
+  void create_peer_button(const std::vector<PeerInfo> &peerinfo) {
+    peer_buttons = Rwidget_find(window, "peer-buttons-container");
+
+    if (peer_buttons == R_INVALID_ID)
+      return;
+    Rwidget_clear_children(peer_buttons);
+    peer_button_names.clear();
+
+    for (const auto &p : peerinfo) {
+      Rid button = Rbutton_create(p.name.c_str());
+      if (button == R_INVALID_ID)
+        continue;
+
+      button = Rwidget_add_child(peer_buttons, button);
+      if (button == R_INVALID_ID)
+        continue;
+
+      Rwidget_add_class(button, "peer-button");
+
+      peer_button_names[button] = p.name;
+
+      Rbutton_set_clicked_callback(button, trampoline_peer_button_clicked,
+                                   this);
+    }
+  }
+
+  void on_peer_button_clicked(Rid button, void *user_data) {
+    std::cout << "Clicked:  " << button << "\n";
+    auto found = peer_button_names.find(button);
+
+    if (found == peer_button_names.end())
+      return;
+
+    std::string selected_peer = found->second;
+
+    peer.load_peer_files(selected_peer);
+
+    Rid label = Rwidget_find(window, "PeerPath");
+
+    if (label != R_INVALID_ID)
+      Rlabel_set_text(label, (selected_peer + "/").c_str());
+  }
+
+  void toggle_insert_mode(Rid sender, const char *action, void *user_data) {
+    if (insert_mode) {
+      insert_mode     = false;
+      Rid insert_mode = Rwidget_find(window, "InsertModeButton");
+      Rbutton_set_text(insert_mode, "CHUNK");
+    } else {
+      insert_mode     = true;
+      Rid insert_mode = Rwidget_find(window, "InsertModeButton");
+      Rbutton_set_text(insert_mode, "RAW");
+      Rwidget_set_visibility(insert_button, R_HIDDEN);
+    }
+  }
+
+  void insert_chunk(Rid sender, const char *action, void *user_data) {
+    if (!cursor.is_cursor_saved() || chunk.get_selected_chunk().empty())
+      return;
+
+    Rtext_editor_set_cursor(local.get_editor(), cursor.get_saved_line(),
+                            cursor.get_saved_column());
+    Rtext_editor_insert_text(local.get_editor(),
+                             chunk.get_selected_chunk().c_str());
+    Rwidget_set_visibility(insert_button, R_HIDDEN);
+
+    chunk.set_selected_chunk("");
+    cursor.set_is_cursor_saved(false);
+  }
+
+  int peer_editor_event(Rid widget, const REvent *event, void *user_data) {
+    if (event == nullptr)
+      return R_FALSE;
+
+    if (event->type == R_EVENT_MOUSE_UP && event->button == R_MOUSE_LEFT &&
+        !insert_mode) {
+
+      select_chunk();
+    }
+
+    return R_FALSE;
+  }
+
+  static void trampoline_toggle_insert_mode(Rid sender, const char *action,
+                                            void *user_data) {
+    static_cast<UI *>(user_data)->toggle_insert_mode(sender, action, nullptr);
+  }
+
+  static void trampoline_insert_chunk(Rid sender, const char *action,
+                                      void *user_data) {
+    static_cast<UI *>(user_data)->insert_chunk(sender, action, nullptr);
+  }
+
+  static void trampoline_save_file(Rid sender, const char *action,
+                                   void *user_data) {
+    static_cast<UI *>(user_data)->save_file(sender, action, nullptr);
+  }
+
+  static void trampoline_open_file(Rid tree, Rid item, void *user_data) {
+    UI *ui = static_cast<UI *>(user_data);
+
+    if (tree == ui->local.get_tree())
+      ui->open_file(ui->local, item);
+    else if (tree == ui->peer.get_tree())
+      ui->open_file(ui->peer, item);
+  }
+
+  static int trampoline_peer_editor_event(Rid widget, const REvent *event,
+                                          void *user_data) {
+    return static_cast<UI *>(user_data)->peer_editor_event(widget, event,
+                                                           nullptr);
+  }
+
+  static void trampoline_peer_button_clicked(Rid button, void *user_data) {
+    static_cast<UI *>(user_data)->on_peer_button_clicked(button, nullptr);
+  }
+
+  void bind_callbacks() {
+    Rtree_view_set_activated_callback(local.get_tree(), trampoline_open_file,
+                                      this);
+    Rtree_view_set_activated_callback(peer.get_tree(), trampoline_open_file,
+                                      this);
+    Rwidget_set_event_callback(peer.get_editor(), trampoline_peer_editor_event,
+                               this);
+
+    Raction_bind("editor.save", trampoline_save_file, this);
+    Raction_bind("chunk.InsertButton", trampoline_insert_chunk, this);
+    Raction_bind("chunk.InsertModeButton", trampoline_toggle_insert_mode, this);
+  }
+
+  void unbind_callbacks() {
+    Raction_unbind("editor.save");
+    Raction_unbind("chunk.InsertButton");
+    Raction_unbind("chunk.InsertModeButton");
+  }
+
+  void set_folder_paths(const fs::path &rootfolder,
+                        const fs::path &peerfolder) {
+    local.set_folder_path(rootfolder.string());
+    local.set_folder_name(rootfolder.filename().string());
+
+    peer.set_folder_path(peerfolder.string());
+    peer.set_folder_name(peerfolder.filename().string());
+
+    if (local.get_folder_name().empty())
+      local.set_folder_name(rootfolder.string());
+  }
+
+  void update_path_labels() {
+    Rid local_cwd      = Rwidget_find(window, "LocalPath");
+    Rid local_cwd_name = Rwidget_find(window, "Local_FolderName");
+    Rid local_cwf      = Rwidget_find(window, "LocalCurrentFile");
+
+    Rid parent_peer_cwd = Rwidget_find(window, "Parent_PeerPath");
+    Rid peer_cwd        = Rwidget_find(window, "PeerPath");
+    Rid peer_cwf        = Rwidget_find(window, "PeerCurrentFile");
+
+    if (local_cwd != R_INVALID_ID)
+      Rlabel_set_text(local_cwd, local.get_folder_path().c_str());
+    if (local_cwd_name != R_INVALID_ID)
+      Rlabel_set_text(local_cwd_name, (local.get_folder_name() + "/").c_str());
+    if (local_cwf != R_INVALID_ID)
+      Rlabel_set_text(local_cwf, local.get_current_file().c_str());
+
+    if (parent_peer_cwd != R_INVALID_ID)
+      Rlabel_set_text(parent_peer_cwd, (local.get_folder_name() + "/").c_str());
+    if (peer_cwd != R_INVALID_ID) {
+      std::string p = peer.get_folder_name();
+      if (!p.empty())
+        p += "/";
+
+      Rlabel_set_text(peer_cwd, (p).c_str());
+    }
+    if (peer_cwf != R_INVALID_ID)
+      Rlabel_set_text(peer_cwf, peer.get_current_file().c_str());
+  }
+
+  bool find_panes() {
+    local.set_tree(Rwidget_find(window, "local_file_explorer"));
+    local.set_editor(Rwidget_find(window, "local_code"));
+
+    peer.set_tree(Rwidget_find(window, "peer_file_explorer"));
+    peer.set_editor(Rwidget_find(window, "peer_code"));
+
+    if (local.get_tree() == R_INVALID_ID ||
+        local.get_editor() == R_INVALID_ID || peer.get_tree() == R_INVALID_ID ||
+        peer.get_editor() == R_INVALID_ID) {
+      std::cout << "A TreeView or TextEditor was not found!\n";
+      return false;
+    }
+
+    return true;
+  }
+
+  void hide_insert_button() {
+    insert_button = Rwidget_find(window, "InsertButton");
+
+    if (insert_button != R_INVALID_ID) {
+      Rwidget_set_visibility(insert_button, R_HIDDEN);
+    }
+  }
+
+  void update_state() {
+    if (!find_panes())
+      return;
+
+    local.set_folder_name("My Files");
+    local.set_folder_path("Root");
+
+    peer.set_folder_name("");
+    peer.set_folder_path("Peers");
+
+    local.load_root_files();
+
+    peer.clear();
+
+    update_path_labels();
+
+    hide_insert_button();
+  }
+
+  void set_local_cursor() {
+    int line;
+    int column;
+
+    Rtext_editor_get_cursor(local.get_editor(), &line, &column);
+
+    cursor.set_saved_line(line);
+    cursor.set_saved_column(column);
+
+    cursor.set_is_cursor_saved(true);
+  }
+
+  bool find_nearest_block(int clicked_line, int clicked_column, int &start,
+                          int &end) {
+    const char *text = Rtext_editor_get_text(peer.get_editor());
+
+    if (text == nullptr)
+      return false;
 
     std::vector<std::string> lines;
-    std::stringstream input(text);
-    std::string line;
+    std::stringstream        input(text);
+    std::string              line;
 
     while (std::getline(input, line))
-        lines.push_back(line);
+      lines.push_back(line);
 
-    if (clicked_line < 0 || clicked_line >= (int)lines.size())
-        return false;
+    if (lines.empty() || clicked_line < 0 ||
+        clicked_line >= static_cast<int>(lines.size())) {
+      return false;
+    }
 
-    int depth = 0;
-    int opening_line = -1;
+    int depth          = 0;
+    int opening_line   = -1;
+    int opening_column = -1;
 
-    for (int i = clicked_line; i >= 0; i--)
-    {
+    for (int i = clicked_line; i >= 0; i--) {
+      int j_start;
 
-        for (int j = (int)lines[i].size() - 1; j >= 0; j--)
-        {
-            if (lines[i][j] == '}')
-                depth++;
+      if (i == clicked_line) {
+        j_start = clicked_column;
 
-            else if (lines[i][j] == '{')
-            {
-                if (depth == 0)
-                {
-                    opening_line = i;
-                    break;
-                }
-
-                depth--;
-            }
+        if (j_start < 0 || j_start >= static_cast<int>(lines[i].size())) {
+          j_start = static_cast<int>(lines[i].size()) - 1;
         }
+      } else {
+        j_start = static_cast<int>(lines[i].size()) - 1;
+      }
 
-        if (opening_line != -1)
+      for (int j = j_start; j >= 0; j--) {
+        if (lines[i][j] == '}') {
+          depth++;
+        } else if (lines[i][j] == '{') {
+          if (depth == 0) {
+            opening_line   = i;
+            opening_column = j;
             break;
+          }
+
+          depth--;
+        }
+      }
+
+      if (opening_line != -1)
+        break;
     }
 
     if (opening_line == -1)
-        return false;
+      return false;
+
+    int first_line = opening_line;
+
+    bool only_spaces_before_brace = true;
+
+    for (int j = 0; j < opening_column; j++) {
+      char c = lines[opening_line][j];
+
+      if (c != ' ' && c != '\t' && c != '\r') {
+        only_spaces_before_brace = false;
+        break;
+      }
+    }
+
+    if (only_spaces_before_brace) {
+      int previous_line = -1;
+
+      for (int i = opening_line - 1; i >= 0; i--) {
+        if (lines[i].find_first_not_of(" \t\r") != std::string::npos) {
+          previous_line = i;
+          break;
+        }
+      }
+
+      if (previous_line != -1) {
+        bool brace_only = true;
+
+        for (char c : lines[previous_line]) {
+          if (c != '{' && c != '}' && c != ' ' && c != '\t' && c != '\r') {
+            brace_only = false;
+            break;
+          }
+        }
+
+        if (!brace_only)
+          first_line = previous_line;
+      }
+    }
 
     depth = 0;
 
-    for (int i = opening_line; i < (int)lines.size(); i++)
-    {
+    for (int i = opening_line; i < static_cast<int>(lines.size()); i++) {
+      int j_start = (i == opening_line) ? opening_column : 0;
 
+      for (int j = j_start; j < static_cast<int>(lines[i].size()); j++) {
+        if (lines[i][j] == '{') {
+          depth++;
+        } else if (lines[i][j] == '}') {
+          depth--;
 
-        for (int j = 0; j < (int)lines[i].size(); j++)
-        {
-            if (lines[i][j] == '{')
-            {
-                depth++;
-            }
-            else if (lines[i][j] == '}')
-            {
-                depth--;
-
-                if (depth == 0)
-                {
-                    start = opening_line;
-                    end = i;
-                    return true;
-                }
-
-            }
+          if (depth == 0) {
+            start = first_line;
+            end   = i;
+            return true;
+          }
         }
+      }
     }
 
     return false;
-}
+  }
 
-void select_chunk()
-{
+  void select_chunk() {
     set_local_cursor();
     int clicked_line;
     int clicked_column;
 
-    Rtext_editor_get_cursor(s.peer.editor,&clicked_line,&clicked_column);
+    Rtext_editor_get_cursor(peer.get_editor(), &clicked_line, &clicked_column);
 
     int start, end;
 
-    if (!find_nearest_block(clicked_line, start, end))
-        return;
+    if (!find_nearest_block(clicked_line, clicked_column, start, end)) {
+      return;
+    }
 
-    const char* text = Rtext_editor_get_text(s.peer.editor);
+    const char *text = Rtext_editor_get_text(peer.get_editor());
 
     std::stringstream input(text);
-    std::string line;
+    std::string       line;
 
-    s.cursor.selected_chunk.clear();
+    std::string selected_chunk;
 
-    for (int i = 0; i <= end; i++)
-    {
-        std::getline(input, line);
+    for (int i = 0; i <= end; i++) {
+      std::getline(input, line);
 
-        if (i >= start)
-            s.cursor.selected_chunk += line + "\n";
+      if (i >= start)
+        selected_chunk += line + "\n";
     }
 
-        const char* ending_line = Rtext_editor_get_line(s.peer.editor, end);
+    chunk.set_selected_chunk(selected_chunk);
 
-        int end_column = ending_line? (int)std::string(ending_line).size(): 0;
+    const char *ending_line = Rtext_editor_get_line(peer.get_editor(), end);
 
-        Rtext_editor_select(
-        s.peer.editor,
-        start, 0,
-        end, end_column
-        );
+    int end_column = ending_line ? (int)std::string(ending_line).size() : 0;
 
-    Rwidget_set_visibility(s.insert_button, R_VISIBLE);
-}
+    Rtext_editor_select(peer.get_editor(), start, 0, end, end_column);
 
-int peer_editor_event(Rid widget, const REvent* event, void* user_data)
-{
-    if (event == nullptr)
-        return R_FALSE;
-
-    if (event->type == R_EVENT_MOUSE_UP && event->button == R_MOUSE_LEFT && !s.insert_mode )
-    {
-        
-            select_chunk();
-    }
-
-    return R_FALSE;
-}
-
-void scan_folder(FilePane& pane,Rid parent,const fs::path& folder)
-{
-    try
-    {
-        for (const auto& entry : fs::directory_iterator(folder))
-        {
-            std::string name =entry.path().filename().string();
-
-            std::error_code ec;
-
-            auto status = entry.symlink_status(ec);
-
-            if (ec || fs::is_symlink(status))
-                continue;
-
-
-            if (fs::is_directory(status))
-            {
-                Rid folder_item = Rtree_view_add_item(
-                    pane.tree,
-                    parent,
-                    name.c_str()
-                );
-
-                if (folder_item == R_INVALID_ID)
-                    continue;
-
-                pane.item_paths[folder_item] = entry.path();
-
-                scan_folder(
-                    pane,
-                    folder_item,
-                    entry.path()
-                );
-            }
-
-
-            else if (fs::is_regular_file(status))
-            {
-                Rid file_item = Rtree_view_add_item(
-                    pane.tree,
-                    parent,
-                    name.c_str()
-                );
-
-                if (file_item != R_INVALID_ID)
-                {
-                    pane.item_paths[file_item] = entry.path();
-                }
-            }
-        }
-    }
-    catch (const fs::filesystem_error& error)
-    {
-        std::cerr << "Folder error: "
-                  << error.what() << '\n';
-    }
-}
-
-void load_folder(FilePane& pane,const fs::path& folder)
-{
-
-    if (!fs::is_directory(folder))
-    {
-        std::cout << "Invalid folder: " << folder << '\n';
-        return;
-    }
-
-    pane.item_paths.clear();
-
-    pane.current_file.clear();
-
-    Rtext_editor_set_text(pane.editor, "");
-
-    Rtree_view_clear_items(pane.tree);
-
-
-    std::string name = folder.filename().string();
-
-    if (name.empty())
-        name = folder.string();
-
-
-    Rid root = Rtree_view_add_item(
-        pane.tree,
-        R_INVALID_ID,
-        name.c_str()
-    );
-
-    if (root == R_INVALID_ID)
-        return;
-
-
-    pane.item_paths[root] = folder;
-    scan_folder(pane, root, folder);
-    Rtree_item_set_expanded(root, 1);
-}
-
-void open_file(Rid tree,Rid item,void* user_data)
-{
-    FilePane* pane = static_cast<FilePane*>(user_data);
-
-    auto found = pane->item_paths.find(item);
-
-    if (found == pane->item_paths.end())
-        return;
-
-
-    fs::path file_path = found->second;
-
-    if (!fs::is_regular_file(file_path) )
-        return;
-
-    std::ifstream file(file_path,std::ios::binary);
-
-    if (!file)
-    {
-        std::cout << "Cannot open file: "<< file_path << '\n';
-        return;
-    }
-
-
-    std::string contents{std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>()};
-
-    if (file.bad())
-    {
-        std::cout << "Error reading file!\n";
-        return;
-    }
-
-    Rtext_editor_set_text(pane->editor,contents.c_str());
-
-    pane->current_file = file_path;
-
-    Rid PeerCurrentFile=Rwidget_find(s.window,"PeerCurrentFile");
-    Rid LocalCurrentFile=Rwidget_find(s.window,"LocalCurrentFile");
-
-    if (PeerCurrentFile != R_INVALID_ID && LocalCurrentFile != R_INVALID_ID )
-    {
-        Rlabel_set_text(LocalCurrentFile,(s.local.current_file.filename()).c_str());
-        Rlabel_set_text(PeerCurrentFile,(s.peer.current_file.filename()).c_str());
-    }
-
-}
-
-void save_file(Rid sender,const char* action,void* user_data)
-{
-    FilePane* pane = static_cast<FilePane*>(user_data);
-
-    if (pane->current_file.empty())
-    {
-        std::cout << "No local file is open\n";
-        return;
-    }
-
-    const char* contents =
-        Rtext_editor_get_text(pane->editor);
-
-    if (!contents)
-        return;
-
-    std::ofstream file(pane->current_file,std::ios::binary | std::ios::trunc);
-
-    if (!file)
-    {
-        std::cout << "Cannot save file!\n";
-        return;
-    }
-
-    file << contents;
-    file.close();
-
-    if (!file)
-    {
-        std::cout << "Error saving file!\n";
-        return;
-    }
-
-}
-
-void update_state()
-{
-    fs::path rootfolder = fs::current_path();
-    fs::path peerfolder = rootfolder / "Peers";
-
-    s.local.folderPath = rootfolder.string();
-    s.local.folderName = rootfolder.filename().string();
-
-    s.peer.folderPath = peerfolder.string();
-    s.peer.folderName = peerfolder.filename().string();
-
-    if (s.local.folderName.empty())
-        s.local.folderName = rootfolder.string();
-
-    Rid local_cwd = Rwidget_find(s.window, "LocalPath");
-    Rid local_cwd_name = Rwidget_find(s.window, "Local_FolderName");
-    Rid local_cwf = Rwidget_find(s.window, "LocalCurrentFile");
-
-    
-    Rid parent_peer_cwd = Rwidget_find(s.window, "Parent_PeerPath");
-    Rid peer_cwd = Rwidget_find(s.window, "PeerPath");
-    Rid peer_cwf = Rwidget_find(s.window, "PeerCurrentFile");
-    
-
-    if (local_cwd != R_INVALID_ID)
-        Rlabel_set_text(local_cwd, s.local.folderPath.c_str());
-    if (local_cwd_name != R_INVALID_ID)
-        Rlabel_set_text(local_cwd_name, (s.local.folderName+"/").c_str());
-    if (local_cwf != R_INVALID_ID)
-        Rlabel_set_text(local_cwf, s.local.current_file.c_str());
-
-    if (parent_peer_cwd != R_INVALID_ID)
-        Rlabel_set_text(parent_peer_cwd, (s.local.folderName+"/").c_str());
-    if (peer_cwd != R_INVALID_ID)
-        Rlabel_set_text(peer_cwd, (s.peer.folderName+"/").c_str());
-    if (peer_cwf != R_INVALID_ID)
-        Rlabel_set_text(peer_cwf, s.peer.current_file.c_str());
-
-
-    s.local.tree = Rwidget_find(s.window, "local_file_explorer");
-    s.local.editor = Rwidget_find(s.window, "local_code");
-
-    s.peer.tree = Rwidget_find(s.window, "peer_file_explorer");
-    s.peer.editor = Rwidget_find(s.window, "peer_code");
-
-    if (s.local.tree == R_INVALID_ID ||s.local.editor == R_INVALID_ID ||s.peer.tree == R_INVALID_ID ||s.peer.editor == R_INVALID_ID)
-    {
-        std::cout << "A TreeView or TextEditor was not found!\n";
-        return;
-    }
-
-    load_folder(s.local, rootfolder);
-
-    if (fs::is_directory(peerfolder))
-    {
-        load_folder(s.peer, peerfolder);
-    }
-    else
-    {
-        std::cout << "Peers folder does not exist\n";
-    }
-
-
-    s.insert_button = Rwidget_find(s.window, "InsertButton");
-
-    if (s.insert_button != R_INVALID_ID)
-    {
-        Rwidget_set_visibility(s.insert_button, R_HIDDEN);
-    }
-}
-
-
-int main()
-{
-    if (!raven::init(R_BACKEND_VULKAN))
-    {
-        std::cout << "Failed to initialize Raven\n";
-        return 1;
-    }
-
-    auto window = raven::Window::create_from_xml_file("UI.xml");
-
-    if (!window)
-    {
-        std::cout << "Failed to load UI.xml\n";
-        raven::shutdown();
-        return 1;
-    }
-    s.window=window;
-
-    update_state();
-
-
-    Rtree_view_set_activated_callback(s.local.tree,open_file,&s.local);
-    Rtree_view_set_activated_callback(s.peer.tree,open_file,&s.peer);
-    Rwidget_set_event_callback(s.peer.editor,peer_editor_event,nullptr);
-
-
-    Raction_bind("editor.save",save_file,&s.local);
-    Raction_bind("chunk.InsertButton", insert_chunk, nullptr);
-    Raction_bind("chunk.InsertModeButton", toggle_insert_mode, nullptr);
-
-    while (raven::wait_frame(-1.0))
-    {
-    }
-
-
-    Raction_unbind("editor.save");
-    Raction_unbind("chunk.InsertButton");
-    Raction_unbind("chunk.InsertModeButton");
-
-    raven::shutdown();
-
-    return 0;
-}
+    Rwidget_set_visibility(insert_button, R_VISIBLE);
+  }
+};

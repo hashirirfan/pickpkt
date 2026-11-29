@@ -49,18 +49,14 @@
 				<Border>
 					<vbox>
 						<Border Class="peer-header" Padding="14,4,8,4">
-							<Hbox Spacing="4">
-								<Button Text="Subhani" Class="peer-button"/>
-								<Button Text="Saim" Class="peer-button"/>
-								<Button Text="Hashir" Class="peer-button"/>
-								<Button Text="AbdurRehman" Class="peer-button"/>
+							<Hbox Spacing="4" Name="peer-buttons-container">
 							</Hbox>
 						</Border>
 						<Border Class="peer-pathbar" Padding="8,0,8,0">
 							<Hbox Height="29">
-								<Label TextSize="14" Class="peer-accent" Markdown="true" Wrap="false" Slot.VAlign="Center" Name="Parent_PeerPath">**src** /</Label>
-								<Label TextSize="14" Class="peer-accent" Wrap="false" Slot.VAlign="Center" Name="PeerPath">Peers/</Label>
-								<Label TextSize="14" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="PeerCurrentFile">sync.cpp</Label>
+								<Label TextSize="14" Class="peer-accent" Markdown="true" Wrap="false" Slot.VAlign="Center" Name="Parent_PeerPath"></Label>
+								<Label TextSize="14" Class="peer-accent" Wrap="false" Slot.VAlign="Center" Name="PeerPath">/</Label>
+								<Label TextSize="14" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="PeerCurrentFile"></Label>
 							</Hbox>
 						</Border>
 					</vbox>
