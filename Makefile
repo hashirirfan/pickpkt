@@ -5,8 +5,7 @@ INCLUDE_DIR:=include
 LIB_DIR:=lib
 BUILD_DIR:=bin
 
-# UI code is not added until it is integerated
-SRC_DIRS:= src src/core src/network src/io
+SRC_DIRS:= src src/core src/network src/io src/ui
 
 SRC:= $(foreach D, $(SRC_DIRS), $(wildcard ${D}/*.cpp))
 OBJ:= $(SRC:%=${BUILD_DIR}/%.o)
