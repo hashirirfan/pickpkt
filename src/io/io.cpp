@@ -54,8 +54,16 @@ void writePeerInfo(const std::vector<PeerInfo> &peers) {
 }
 
 void readPeerInfo(std::vector<PeerInfo> &peers) {
-  std::stringstream info{getFileData(infoPath)};
-  bool              end;
+  // Try to read the peer info
+  std::string data{};
+  try {
+    data = getFileData(infoPath);
+  } catch (std::runtime_error &err) {
+    std::cout << "Error: peerinfo file has not been created yet !!\n";
+    return;
+  }
+
+  std::stringstream info{data};
 
   PeerInfo temp;
   bool     complete{false};
