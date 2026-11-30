@@ -17,7 +17,7 @@ void handleInterface() {
 
   std::chrono::steady_clock::time_point time{std::chrono::steady_clock::now()};
 
-  if (!window.initialize("UI.xml"))
+  if (!window.initialize())
     exit(1);
 
   while (1) {

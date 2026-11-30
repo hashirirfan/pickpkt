@@ -2,6 +2,7 @@
 
 #include "../io/io.hpp"
 #include "../network/peer.hpp"
+#include "raven/raven_style.h"
 #include <iostream>
 #include <raven.hpp>
 #include <string>
@@ -10,6 +11,8 @@
 
 //-----------------------------------------------------------------------------------------
 namespace fs = std::filesystem;
+extern std::string ui_xml;
+extern std::string theme_xml;
 
 class chunk_info {
   std::string selected_chunk;
@@ -254,19 +257,25 @@ public:
     peer.refresh_peer_files(last_Peer);
   }
 
-  bool initialize(const char *xml_file) {
+  bool initialize() {
     if (!raven::init(R_BACKEND_VULKAN)) {
       std::cout << "Failed to initialize Raven\n";
       return false;
     }
 
-    auto created_window = raven::Window::create_from_xml_file(xml_file);
+    auto created_window =
+    raven::Window::create_from_xml(ui_xml.c_str(), ui_xml.size());
+
+    const char *name =
+    Rtheme_load_from_memory(theme_xml.c_str(), theme_xml.size());
+    Rtheme_use(name);
 
     if (!created_window) {
-      std::cout << "Failed to load " << xml_file << '\n';
+      std::cout << "Failed to create window !!\n";
       raven::shutdown();
       return false;
     }
+
     window = created_window;
 
     update_state();
