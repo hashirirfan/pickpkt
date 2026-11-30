@@ -5,6 +5,7 @@
 #include "network/peer.hpp"
 #include "ui/ui.cpp"
 
+#include <chrono>
 #include <unordered_map>
 #include <vector>
 
@@ -13,6 +14,8 @@ std::filesystem::path root_dir{"test"};
 void handleInterface() {
   UI  window;
   int prevPeersCount{};
+
+  std::chrono::steady_clock::time_point time{std::chrono::steady_clock::now()};
 
   if (!window.initialize("UI.xml"))
     exit(1);
@@ -24,6 +27,13 @@ void handleInterface() {
     if (peers.size() > prevPeersCount) {
       window.update_peers(peers);
       prevPeersCount = peers.size();
+    }
+
+    if (std::chrono::steady_clock::now() - time > std::chrono::seconds{2}) {
+      window.refresh_local_files();
+      window.refresh_last_peer_files();
+
+      time = std::chrono::steady_clock::now();
     }
 
     window.run();
