@@ -2,10 +2,8 @@
 
 #include "../io/io.hpp"
 #include "../network/peer.hpp"
-#include <filesystem>
 #include <iostream>
 #include <raven.hpp>
-#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -55,6 +53,56 @@ class FilePane {
   bool peer_pane = false;
 
 public:
+  void refresh_root_files() {
+    if (tree == R_INVALID_ID)
+      return;
+
+    Rtree_view_clear_items(tree);
+    item_filenames.clear();
+
+    Rid root = Rtree_view_add_item(tree, R_INVALID_ID, "My Files");
+
+    if (root == R_INVALID_ID)
+      return;
+
+    std::vector<std::string> files = IO::getRootFiles();
+
+    for (const std::string &filename : files) {
+      Rid item = Rtree_view_add_item(tree, root, filename.c_str());
+
+      if (item != R_INVALID_ID)
+        item_filenames[item] = filename;
+    }
+
+    Rtree_item_set_expanded(root, 1);
+  }
+  void refresh_peer_files(const std::string &peer) {
+    if (peer.empty() || tree == R_INVALID_ID)
+      return;
+
+    peer_name = peer;
+    peer_pane = true;
+
+    Rtree_view_clear_items(tree);
+    item_filenames.clear();
+
+    Rid root = Rtree_view_add_item(tree, R_INVALID_ID, peer.c_str());
+
+    if (root == R_INVALID_ID)
+      return;
+
+    std::vector<std::string> files = IO::getPeerFiles(peer);
+
+    for (const std::string &filename : files) {
+      Rid item = Rtree_view_add_item(tree, root, filename.c_str());
+
+      if (item != R_INVALID_ID)
+        item_filenames[item] = filename;
+    }
+
+    Rtree_item_set_expanded(root, 1);
+  }
+
   const std::string &get_folder_path() const { return folderPath; }
 
   const std::string &get_folder_name() const { return folderName; }
@@ -116,11 +164,8 @@ public:
       return;
 
     std::vector<std::string> files = IO::getPeerFiles(peer);
-    int                      ctr{};
 
-    std::cout << "Loading new files for: " << peer << " !!\n";
     for (const std::string &filename : files) {
-      std::cout << "[" << ++ctr << "]: " << filename << "\n";
       Rid item = Rtree_view_add_item(tree, root, filename.c_str());
 
       if (item != R_INVALID_ID)
@@ -148,7 +193,6 @@ public:
     Rtext_editor_set_text(editor, contents.c_str());
 
     current_file = filename;
-
     return true;
   }
 
@@ -192,10 +236,22 @@ class UI {
   cursor_info   cursor;
 
   std::unordered_map<Rid, std::string> peer_button_names;
+  std::string                          last_Peer;
 
 public:
   void update_peers(const std::vector<PeerInfo> &peerinfo) {
     create_peer_button(peerinfo);
+  }
+
+  void refresh_local_files() { local.refresh_root_files(); }
+
+  void refresh_last_peer_files() {
+    if (last_Peer.empty()) {
+      std::cout << "No peer has been selected yet!\n";
+      return;
+    }
+
+    peer.refresh_peer_files(last_Peer);
   }
 
   bool initialize(const char *xml_file) {
@@ -220,7 +276,7 @@ public:
     return true;
   }
 
-  void run() { raven::wait_frame(0.05); }
+  void run() { raven::wait_frame(-1.0); }
 
   void shutdown() {
     unbind_callbacks();
@@ -252,8 +308,10 @@ private:
   void create_peer_button(const std::vector<PeerInfo> &peerinfo) {
     peer_buttons = Rwidget_find(window, "peer-buttons-container");
 
-    if (peer_buttons == R_INVALID_ID)
+    if (peer_buttons == R_INVALID_ID) {
+      std::cout << "ERROR: peer-buttons-container not found!\n";
       return;
+    }
     Rwidget_clear_children(peer_buttons);
     peer_button_names.clear();
 
@@ -276,14 +334,13 @@ private:
   }
 
   void on_peer_button_clicked(Rid button, void *user_data) {
-    std::cout << "Clicked:  " << button << "\n";
     auto found = peer_button_names.find(button);
 
     if (found == peer_button_names.end())
       return;
 
     std::string selected_peer = found->second;
-
+    last_Peer                 = selected_peer;
     peer.load_peer_files(selected_peer);
 
     Rid label = Rwidget_find(window, "PeerPath");
