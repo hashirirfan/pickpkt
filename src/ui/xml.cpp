@@ -9,13 +9,11 @@ std::string ui_xml{R"XML(
 				<Spacer Slot.Fill="0.2"/>
 				<Label Class="app-title" Slot.VAlign="Center" Wrap="false" Text="PickPkt" TextAlign="Center" Markdown="true" Selectable="false" TextSize="17">**P2PC** - Code Sync Application</Label>
 				<Border Class="node-pill" Metric.CornerRadius="14" Padding="8" Slot.VAlign="Center">
-					<Label Class="muted-label" TextSize="13" Text="Node: 866791">Node-f231ef</Label>
+					<Label Name="Node-id" Class="muted-label" TextSize="13" Text="Node: 866791">Node-f231ef</Label>
 				</Border>
 				<Spacer Slot.Fill="16"/>
 				<Button Slot.VAlign="Center" Text="INSERT" Name="InsertButton" Class="insert-action" OnClicked="chunk.InsertButton"/>
 				<Button Slot.VAlign="Center" Text="RAW" Name="InsertModeButton" Class="mode-toggle" OnClicked="chunk.InsertModeButton"/>
-				<TextInput Name="Search_Peers" Class="peer-search" Slot.VAlign="Center" Width="200" Placeholder="Enter Peer Name" Height="36"/>
-				<Button Text="Light" Slot.VAlign="Center" Class="mode-toggle" OnClicked="LightToggle"/>
 				<Spacer Slot.Fill="1"/>
 			</Hbox>
 		</Border>
@@ -31,7 +29,6 @@ std::string ui_xml{R"XML(
 								<Spacer Slot.Fill="1"/>
 								<Button Style="Primary" Metric.CornerRadius="8" OnClicked="editor.save">Save</Button>
 								<Border Class="node-pill" Padding="14,6,14,6">
-									<Label TextSize="11" Class="muted-label">In SYNC 5 files</Label>
 								</Border>
 							</Hbox>
 						</Border>
@@ -160,6 +157,10 @@ std::string theme_xml{R"XML(<?xml version="1.0" encoding="UTF-8"?>
     <Style Widget="Button" Class="insert-action"
            Accent="#2DD4A7" AccentHovered="#4BE3BA" AccentPressed="#20B18B"
            AccentText="#04140F" CornerRadius="4"/>
+    <Style Widget="Button" Class="mint-button"
+           Control="#74d4a0" ControlHovered="#EAFBF1" ControlPressed="#C5E8D3"
+           ControlBorder="#B8DCC6" Text="#193327"
+           CornerRadius="6"/>
     <!-- Cream "Move to cursor" button -->
     <Style Widget="Button" Class="move-to-cursor"
            Control="#E8E1D2" ControlHovered="#F3EDE0" ControlPressed="#D6CFBF"

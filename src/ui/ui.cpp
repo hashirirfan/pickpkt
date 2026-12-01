@@ -9,7 +9,6 @@
 #include <unordered_map>
 #include <vector>
 
-//-----------------------------------------------------------------------------------------
 namespace fs = std::filesystem;
 extern std::string ui_xml;
 extern std::string theme_xml;
@@ -230,6 +229,7 @@ class UI {
   FilePane peer;
 
   Rid insert_button = R_INVALID_ID;
+  Rid last_active_peer_button=R_INVALID_ID;
   Rid peer_buttons  = R_INVALID_ID;
 
   bool insert_mode = true;
@@ -242,6 +242,14 @@ class UI {
   std::string                          last_Peer;
 
 public:
+
+  void set_node_id(const std::string& id)
+  {
+    Rid widget = Rwidget_find(window,"Node-id");
+    if(widget==R_INVALID_ID)
+      return;
+    Rlabel_set_text(widget,id.c_str());
+  }
   void update_peers(const std::vector<PeerInfo> &peerinfo) {
     create_peer_button(peerinfo);
   }
@@ -321,7 +329,9 @@ private:
       std::cout << "ERROR: peer-buttons-container not found!\n";
       return;
     }
+    last_active_peer_button = R_INVALID_ID;
     Rwidget_clear_children(peer_buttons);
+
     peer_button_names.clear();
 
     for (const auto &p : peerinfo) {
@@ -343,6 +353,16 @@ private:
   }
 
   void on_peer_button_clicked(Rid button, void *user_data) {
+    
+    if(last_active_peer_button != R_INVALID_ID)
+        {
+            Rwidget_remove_class(last_active_peer_button, "mint-button");
+            Rwidget_add_class(last_active_peer_button, "peer-button");
+        }
+    
+    
+    last_active_peer_button=button;
+
     auto found = peer_button_names.find(button);
 
     if (found == peer_button_names.end())
@@ -356,6 +376,9 @@ private:
 
     if (label != R_INVALID_ID)
       Rlabel_set_text(label, (selected_peer + "/").c_str());
+
+     Rwidget_remove_class(button, "peer-button");
+     Rwidget_add_class(button, "mint-button");
   }
 
   void toggle_insert_mode(Rid sender, const char *action, void *user_data) {
@@ -468,7 +491,6 @@ private:
     Rid local_cwd_name = Rwidget_find(window, "Local_FolderName");
     Rid local_cwf      = Rwidget_find(window, "LocalCurrentFile");
 
-    Rid parent_peer_cwd = Rwidget_find(window, "Parent_PeerPath");
     Rid peer_cwd        = Rwidget_find(window, "PeerPath");
     Rid peer_cwf        = Rwidget_find(window, "PeerCurrentFile");
 
@@ -479,8 +501,7 @@ private:
     if (local_cwf != R_INVALID_ID)
       Rlabel_set_text(local_cwf, local.get_current_file().c_str());
 
-    if (parent_peer_cwd != R_INVALID_ID)
-      Rlabel_set_text(parent_peer_cwd, (local.get_folder_name() + "/").c_str());
+
     if (peer_cwd != R_INVALID_ID) {
       std::string p = peer.get_folder_name();
       if (!p.empty())
