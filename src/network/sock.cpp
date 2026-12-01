@@ -5,6 +5,8 @@
 #include <string.h>
 #include <unistd.h>
 
+#define RECV_BUFF_SIZE 5242880 // 5MiB
+
 static addrinfo *setUpAddrInfo(const char *ip, const char *port, int sockType) {
   addrinfo *results{nullptr};
   addrinfo  hints{};
@@ -94,21 +96,6 @@ bool Socket::connectTo(std::string ip) {
   return connect(fd, info->ai_addr, info->ai_addrlen) != -1;
 }
 
-bool Socket::isConnected() {
-  char buff[24];
-
-  if (checkEvent(POLLIN)) {
-    int bytes = recv(fd, buff, sizeof buff, 0);
-
-    if (!bytes) {
-      ::close(fd);
-      return false;
-    }
-  }
-
-  return true;
-}
-
 unsigned long int Socket::sendData(const void *data, unsigned int bytes) {
   return send(fd, data, bytes, MSG_NOSIGNAL);
 }
@@ -117,7 +104,7 @@ std::string Socket::recvData() {
   std::string data{};
 
   if (checkEvent()) {
-    char buffer[512]{0};
+    char buffer[RECV_BUFF_SIZE]{0};
     int  bytes = recv(fd, buffer, sizeof buffer, 0);
 
     if (bytes > 0) {

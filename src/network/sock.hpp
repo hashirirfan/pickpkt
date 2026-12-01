@@ -30,8 +30,7 @@ public:
   void replace(int fd); // Close the old fd and use provided fd
   void close();
 
-  bool isConnected();
-  int  getfd() const;
+  int getfd() const;
 
   unsigned long int sendData(const void *data, unsigned int bytes);
   std::string       recvData();

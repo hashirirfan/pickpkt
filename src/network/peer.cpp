@@ -107,7 +107,7 @@ void Peer::parseBuff() {
 }
 
 void Peer::checkStatus() {
-  if (std::chrono::steady_clock::now() - lastPing >= std::chrono::seconds(5))
+  if (std::chrono::steady_clock::now() - lastPing >= std::chrono::seconds(10))
     status = PeerStatus::STALE;
   else
     status = PeerStatus::ACTIVE;
