@@ -5,7 +5,7 @@ INCLUDE_DIR:=include
 LIB_DIR:=lib
 BUILD_DIR:=bin
 
-SRC_DIRS:= src src/core src/network src/io
+SRC_DIRS:= src src/core src/network src/io src/ui
 
 SRC:= $(foreach D, $(SRC_DIRS), $(wildcard ${D}/*.cpp))
 OBJ:= $(SRC:%=${BUILD_DIR}/%.o)
@@ -17,11 +17,11 @@ RELEASE_BIN:=${BUILD_DIR}/release/${NAME}
 DEP_FLAGS:= -MMD -MP
 CFLAGS:=-Wall -Wextra 
 DEBUG_FLAGS:= -g -fsanitize=address
-LIB_FLAGS:= 
+LIB_FLAGS:= -lraven -lX11 -ldl -lpthread -lm
 
 
 ${BINARY}: ${OBJ}
-	${CC} ${OBJ} -o $@ ${LIB_FLAGS} ${DEBUG_FLAGS}
+	${CC} ${OBJ} -o $@ -L${LIB_DIR} ${LIB_FLAGS} ${DEBUG_FLAGS}
 
 ${BUILD_DIR}/%.cpp.o: %.cpp 
 	mkdir -p $(dir $@)

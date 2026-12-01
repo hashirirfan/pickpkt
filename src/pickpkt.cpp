@@ -3,15 +3,55 @@
 #include "io/io.hpp"
 #include "network/net.hpp"
 #include "network/peer.hpp"
+#include "ui/ui.cpp"
 
+#include <chrono>
 #include <unordered_map>
 #include <vector>
 
 std::filesystem::path root_dir{"test"};
 
+void handleInterface() {
+  UI  window;
+  int prevPeersCount{};
+
+  std::chrono::steady_clock::time_point time{std::chrono::steady_clock::now()};
+
+  if (!window.initialize())
+    exit(1);
+
+  while (1) {
+    std::vector<PeerInfo> peers;
+    IO::readPeerInfo(peers);
+
+    if (peers.size() > prevPeersCount) {
+      window.update_peers(peers);
+      prevPeersCount = peers.size();
+    }
+
+    if (std::chrono::steady_clock::now() - time > std::chrono::seconds{2}) {
+      window.refresh_local_files();
+      window.refresh_last_peer_files();
+
+      time = std::chrono::steady_clock::now();
+    }
+
+    window.run();
+  }
+
+  window.shutdown();
+}
+
 int main(int argc, char **argv) {
   if (argc < 2)
     return 1;
+
+  // Create a separate process for UI
+  int pid = fork();
+
+  if (pid == 0) { // Child process
+    handleInterface();
+  }
 
   NetworkManger nMan{argv[1]};
   RootMGR       rootSyncer{root_dir};
@@ -22,13 +62,14 @@ int main(int argc, char **argv) {
     // Find, broadcast, add, manage peers
     nMan.handleNetwork();
 
+    std::vector<PeerInfo> peers{nMan.getPeers()};
+    IO::writePeerInfo(peers);
+
     // Send prev files to new peers
     if (nMan.anyNewPeer())
       nMan.sendAllToNew(rootSyncer.AllChanges());
 
     // Create PeerMan for new peers
-    std::vector<PeerInfo> peers{nMan.getPeers()};
-
     for (PeerInfo &peer : peers) {
       if (!peerManagers.count(peer.name)) {
         peerManagers.insert({peer.name, PeerMan{peer.name}});

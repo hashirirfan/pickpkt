@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../network/peer.hpp"
+
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -9,6 +11,9 @@ extern std::filesystem::path root_dir;
 namespace IO {
 std::vector<std::string> getFileList(const std::filesystem::path &folder);
 std::string              getFileData(const std::string &path);
+
+void writePeerInfo(const std::vector<PeerInfo> &peers);
+void readPeerInfo(std::vector<PeerInfo> &peers);
 
 // For your own files
 std::vector<std::string> getRootFiles();
