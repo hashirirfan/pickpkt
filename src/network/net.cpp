@@ -1,4 +1,5 @@
 #include "net.hpp"
+#include "../io/io.hpp"
 
 #include <chrono>
 #include <iomanip>
@@ -14,17 +15,12 @@ static unsigned int genNodeID() {
   return num % 1000000;
 }
 
-NetworkManger::NetworkManger(std::string name) : node_id{}, node_name{name} {
-  try {
-    std::string id = file_helpers::readRaw(root_dir / ".pickpkt" / "node");
-    node_id        = stoul(id);
+NetworkManger::NetworkManger(std::string name)
+    : node_id{IO::readNodeID()}, node_name{name} {
 
-  } catch (std::runtime_error &err) { // Not stored before
-    std::stringstream stream;
+  if (node_id == 0) {
     node_id = genNodeID();
-    stream << node_id;
-
-    file_helpers::writeAtomic(root_dir / ".pickpkt" / "node", stream.str());
+    IO::writeNodeID(node_id);
   }
 
   broadcastSock.enableBroadcast();

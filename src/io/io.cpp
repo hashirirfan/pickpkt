@@ -1,9 +1,11 @@
 #include "io.hpp"
 #include "../core/File.h"
 
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -11,6 +13,7 @@ extern std::filesystem::path root_dir;
 
 namespace IO {
 const std::filesystem::path infoPath{root_dir / ".pickpkt/info"};
+const std::filesystem::path nodePath{root_dir / ".pickpkt" / "node"};
 
 std::vector<std::string> getFileList(const std::filesystem::path &folder) {
   std::vector<std::string> fileList;
@@ -34,6 +37,23 @@ std::string getFileData(const std::string &path) {
   std::ostringstream ss;
   ss << in.rdbuf();
   return ss.str();
+}
+
+void writeNodeID(unsigned int node_id) {
+  std::stringstream stream;
+  stream << node_id;
+  file_helpers::writeAtomic(nodePath, stream.str());
+}
+
+unsigned int readNodeID() { // Read node id from file, 0 upon failure
+  unsigned int id{};
+
+  try {
+    id = stoul(getFileData(nodePath));
+  } catch (std::runtime_error &err) {
+  }
+
+  return id;
 }
 
 void writeFileData(const std::string &path, const std::string &data) {

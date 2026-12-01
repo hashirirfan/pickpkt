@@ -12,6 +12,9 @@ namespace IO {
 std::vector<std::string> getFileList(const std::filesystem::path &folder);
 std::string              getFileData(const std::string &path);
 
+unsigned int readNodeID();
+void         writeNodeID(unsigned int node_id);
+
 void writePeerInfo(const std::vector<PeerInfo> &peers);
 void readPeerInfo(std::vector<PeerInfo> &peers);
 
