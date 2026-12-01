@@ -15,10 +15,19 @@ void handleInterface() {
   UI  window;
   int prevPeersCount{};
 
-  std::chrono::steady_clock::time_point time{std::chrono::steady_clock::now()};
-
   if (!window.initialize())
     exit(1);
+
+  unsigned int nodeID{};
+  while (!nodeID) {
+    nodeID = IO::readNodeID();
+  }
+
+  std::stringstream id;
+  id << fixed << setfill('0') << setw(6) << nodeID;
+  window.set_node_id(id.str());
+
+  std::chrono::steady_clock::time_point time{std::chrono::steady_clock::now()};
 
   while (1) {
     std::vector<PeerInfo> peers;

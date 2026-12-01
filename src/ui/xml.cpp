@@ -9,12 +9,11 @@ std::string ui_xml{R"XML(
 				<Spacer Slot.Fill="0.2"/>
 				<Label Class="app-title" Slot.VAlign="Center" Wrap="false" Text="PickPkt" TextAlign="Center" Markdown="true" Selectable="false" TextSize="17">**P2PC** - Code Sync Application</Label>
 				<Border Class="node-pill" Metric.CornerRadius="14" Padding="8" Slot.VAlign="Center">
-					<Label Name="Node-id" Class="muted-label" TextSize="13" Text="Node: 866791">Node-f231ef</Label>
+					<Label Name="Node-id" Class="muted-label" TextSize="13" ></Label>
 				</Border>
 				<Spacer Slot.Fill="16"/>
 				<Button Slot.VAlign="Center" Text="INSERT" Name="InsertButton" Class="insert-action" OnClicked="chunk.InsertButton"/>
 				<Button Slot.VAlign="Center" Text="RAW" Name="InsertModeButton" Class="mode-toggle" OnClicked="chunk.InsertModeButton"/>
-				<Spacer Slot.Fill="1"/>
 			</Hbox>
 		</Border>
 		<Splitter Height="120" Slot.HAlign="Fill" Slot.VAlign="Fill" Slot.Fill="1" Metric.CornerRadius="0" Metric.BorderWidth="0" Metric.Spacing="0" Metric.Indent="0" Metric.SplitterSize="8" Metric.CheckSize="0">
@@ -24,12 +23,8 @@ std::string ui_xml{R"XML(
 						<Border Class="local-header" Padding="14,4,8,4">
 							<Hbox Spacing="6">
 								<Label Class="local-accent" TextSize="14" Markdown="true" Slot.VAlign="Center" Wrap="false">**YOU**</Label>
-								<Label Class="local-accent" TextSize="14" Slot.VAlign="Center">My Root:</Label>
-								<Label Name="LocalPath" Class="normal-label" TextSize="14" Slot.VAlign="Center">No Root exists</Label>
 								<Spacer Slot.Fill="1"/>
 								<Button Style="Primary" Metric.CornerRadius="8" OnClicked="editor.save">Save</Button>
-								<Border Class="node-pill" Padding="14,6,14,6">
-								</Border>
 							</Hbox>
 						</Border>
 						<Border Class="local-pathbar" Padding="8,0,8,0">
