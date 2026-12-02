@@ -6,6 +6,7 @@
 #include "ui/ui.cpp"
 
 #include <chrono>
+#include <sys/wait.h>
 #include <unordered_map>
 #include <vector>
 
@@ -29,7 +30,7 @@ void handleInterface() {
 
   std::chrono::steady_clock::time_point time{std::chrono::steady_clock::now()};
 
-  while (1) {
+  while (window.run()) {
     std::vector<PeerInfo> peers;
     IO::readPeerInfo(peers);
 
@@ -44,18 +45,31 @@ void handleInterface() {
 
       time = std::chrono::steady_clock::now();
     }
-
-    window.run();
   }
 
   window.shutdown();
+  exit(0);
+}
+
+void childExit(int sig) {
+  waitpid(-1, nullptr, WNOHANG);
+  std::cout << "Window closed, quiting !!\n";
+  _exit(0);
 }
 
 int main(int argc, char **argv) {
   if (argc < 2)
     return 1;
 
-  // Create a separate process for UI
+  // End the program when child process is terminated
+  struct sigaction sa{};
+  sa.sa_handler = childExit;
+  sigemptyset(&sa.sa_mask);
+  sa.sa_flags = SA_NOCLDSTOP;
+
+  sigaction(SIGCHLD, &sa, nullptr);
+
+  // Create child process for raven window
   int pid = fork();
 
   if (pid == 0) { // Child process

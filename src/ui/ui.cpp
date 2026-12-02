@@ -228,9 +228,9 @@ class UI {
   FilePane local;
   FilePane peer;
 
-  Rid insert_button = R_INVALID_ID;
-  Rid last_active_peer_button=R_INVALID_ID;
-  Rid peer_buttons  = R_INVALID_ID;
+  Rid insert_button           = R_INVALID_ID;
+  Rid last_active_peer_button = R_INVALID_ID;
+  Rid peer_buttons            = R_INVALID_ID;
 
   bool insert_mode = true;
 
@@ -242,13 +242,11 @@ class UI {
   std::string                          last_Peer;
 
 public:
-
-  void set_node_id(const std::string& id)
-  {
-    Rid widget = Rwidget_find(window,"Node-id");
-    if(widget==R_INVALID_ID)
+  void set_node_id(const std::string &id) {
+    Rid widget = Rwidget_find(window, "Node-id");
+    if (widget == R_INVALID_ID)
       return;
-    Rlabel_set_text(widget,id.c_str());
+    Rlabel_set_text(widget, id.c_str());
   }
   void update_peers(const std::vector<PeerInfo> &peerinfo) {
     create_peer_button(peerinfo);
@@ -293,7 +291,7 @@ public:
     return true;
   }
 
-  void run() { raven::wait_frame(-1.0); }
+  bool run() { return raven::wait_frame(-1.0); }
 
   void shutdown() {
     unbind_callbacks();
@@ -353,15 +351,13 @@ private:
   }
 
   void on_peer_button_clicked(Rid button, void *user_data) {
-    
-    if(last_active_peer_button != R_INVALID_ID)
-        {
-            Rwidget_remove_class(last_active_peer_button, "mint-button");
-            Rwidget_add_class(last_active_peer_button, "peer-button");
-        }
-    
-    
-    last_active_peer_button=button;
+
+    if (last_active_peer_button != R_INVALID_ID) {
+      Rwidget_remove_class(last_active_peer_button, "mint-button");
+      Rwidget_add_class(last_active_peer_button, "peer-button");
+    }
+
+    last_active_peer_button = button;
 
     auto found = peer_button_names.find(button);
 
@@ -377,8 +373,8 @@ private:
     if (label != R_INVALID_ID)
       Rlabel_set_text(label, (selected_peer + "/").c_str());
 
-     Rwidget_remove_class(button, "peer-button");
-     Rwidget_add_class(button, "mint-button");
+    Rwidget_remove_class(button, "peer-button");
+    Rwidget_add_class(button, "mint-button");
   }
 
   void toggle_insert_mode(Rid sender, const char *action, void *user_data) {
@@ -491,8 +487,8 @@ private:
     Rid local_cwd_name = Rwidget_find(window, "Local_FolderName");
     Rid local_cwf      = Rwidget_find(window, "LocalCurrentFile");
 
-    Rid peer_cwd        = Rwidget_find(window, "PeerPath");
-    Rid peer_cwf        = Rwidget_find(window, "PeerCurrentFile");
+    Rid peer_cwd = Rwidget_find(window, "PeerPath");
+    Rid peer_cwf = Rwidget_find(window, "PeerCurrentFile");
 
     if (local_cwd != R_INVALID_ID)
       Rlabel_set_text(local_cwd, local.get_folder_path().c_str());
@@ -500,7 +496,6 @@ private:
       Rlabel_set_text(local_cwd_name, (local.get_folder_name() + "/").c_str());
     if (local_cwf != R_INVALID_ID)
       Rlabel_set_text(local_cwf, local.get_current_file().c_str());
-
 
     if (peer_cwd != R_INVALID_ID) {
       std::string p = peer.get_folder_name();
