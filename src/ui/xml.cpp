@@ -43,7 +43,7 @@ std::string ui_xml{R"XML(
 					</vbox>
 				</Border>
 				<Hbox Slot.Fill="20">
-					<TreeView Slot.Fill="0.3" Name="local_file_explorer" Class="local-tree"/>
+					<TreeView Slot.Auto="1" Width="220" Name="local_file_explorer" Class="local-tree"/>
 					<TextEditor Name="local_code" Language="C++" LineNumbers="true" TextSize="13" Slot.Fill="1" Class="local-editor"/>
 				</Hbox>
 			</vbox>
@@ -65,7 +65,7 @@ std::string ui_xml{R"XML(
 					</vbox>
 				</Border>
 				<Hbox Slot.Fill="20">
-					<TreeView Slot.Fill="0.3" Name="peer_file_explorer" Class="peer-tree"/>
+					<TreeView Slot.Auto="1" Width="220" Name="peer_file_explorer" Class="peer-tree"/>
 					<TextEditor Name="peer_code" Language="C++" LineNumbers="true" ReadOnly="true" TextSize="13" Slot.Fill="1" Class="peer-editor"/>
 				</Hbox>
 			</vbox>
