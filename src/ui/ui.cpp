@@ -3,6 +3,7 @@
 #include "../io/io.hpp"
 #include "../network/peer.hpp"
 #include "raven/raven_style.h"
+#include <functional>
 #include <iostream>
 #include <raven.hpp>
 #include <string>
@@ -18,19 +19,19 @@ class chunk_info {
 
 public:
   std::string get_selected_chunk() const { return selected_chunk; }
-  void        set_selected_chunk(std::string selected_chunk) {
+  void set_selected_chunk(std::string selected_chunk) {
     this->selected_chunk = selected_chunk;
   }
 };
 
 class cursor_info {
-  int  saved_line   = 0;
-  int  saved_column = 0;
+  int saved_line = 0;
+  int saved_column = 0;
   bool cursor_saved = false;
 
 public:
-  int  get_saved_line() const { return saved_line; }
-  int  get_saved_column() const { return saved_column; }
+  int get_saved_line() const { return saved_line; }
+  int get_saved_column() const { return saved_column; }
   bool is_cursor_saved() const { return cursor_saved; }
 
   void set_saved_line(int saved_line) { this->saved_line = saved_line; }
@@ -44,7 +45,7 @@ class FilePane {
   std::string folderPath = "";
   std::string folderName = "";
 
-  Rid tree   = R_INVALID_ID;
+  Rid tree = R_INVALID_ID;
   Rid editor = R_INVALID_ID;
 
   std::unordered_map<Rid, std::string> item_filenames;
@@ -224,22 +225,80 @@ public:
   }
 };
 
+// collapsible pane :
+//
+class collapsible_pane {
+  Rid pane = R_INVALID_ID;
+  Rid toggle_button = R_INVALID_ID;
+
+  bool expanded = true;
+  std::string expanded_label = "HIDE";
+  std::string collapsed_label = "SHOW";
+
+  std::function<void(bool)> on_visibility_changed;
+
+public:
+  bool is_expanded() const { return expanded; }
+  bool is_valid() const { return pane != R_INVALID_ID; }
+
+  Rid get_pane() const { return pane; }
+  Rid get_toggle_button() const { return toggle_button; }
+
+  void set_pane(Rid pane) { this->pane = pane; }
+  void set_toggle_button(Rid button) { toggle_button = button; }
+
+  void set_labels(const std::string &expanded_label,
+                  const std::string &collapsed_label) {
+    this->expanded_label = expanded_label;
+    this->collapsed_label = collapsed_label;
+  }
+
+  void set_on_visibility_changed(std::function<void(bool)> fn) {
+    on_visibility_changed = std::move(fn);
+  }
+
+  void set_expanded(bool value) {
+    if (expanded == value)
+      return;
+    toggle();
+  }
+
+  void toggle() {
+    if (pane == R_INVALID_ID)
+      return;
+
+    expanded = !expanded;
+
+    // R_HIDDEN leaves the widget in the layout (invisible, still occupies its
+    // slot) R_COLLAPSED removes it from layout            <-- what we want
+    Rwidget_set_visibility(pane, expanded ? R_VISIBLE : R_COLLAPSED);
+
+    if (toggle_button != R_INVALID_ID)
+      Rbutton_set_text(toggle_button,
+                       (expanded ? expanded_label : collapsed_label).c_str());
+
+    if (on_visibility_changed)
+      on_visibility_changed(expanded);
+  }
+};
+
 class UI {
   FilePane local;
   FilePane peer;
+  collapsible_pane peer_pane_view;
 
-  Rid insert_button           = R_INVALID_ID;
+  Rid insert_button = R_INVALID_ID;
   Rid last_active_peer_button = R_INVALID_ID;
-  Rid peer_buttons            = R_INVALID_ID;
+  Rid peer_buttons = R_INVALID_ID;
 
   bool insert_mode = true;
 
   raven::Window window;
-  chunk_info    chunk;
-  cursor_info   cursor;
+  chunk_info chunk;
+  cursor_info cursor;
 
   std::unordered_map<Rid, std::string> peer_button_names;
-  std::string                          last_Peer;
+  std::string last_Peer;
 
 public:
   void set_node_id(const std::string &id) {
@@ -270,10 +329,10 @@ public:
     }
 
     auto created_window =
-    raven::Window::create_from_xml(ui_xml.c_str(), ui_xml.size());
+        raven::Window::create_from_xml(ui_xml.c_str(), ui_xml.size());
 
     const char *name =
-    Rtheme_load_from_memory(theme_xml.c_str(), theme_xml.size());
+        Rtheme_load_from_memory(theme_xml.c_str(), theme_xml.size());
     Rtheme_use(name);
 
     if (!created_window) {
@@ -304,7 +363,7 @@ private:
     if (!pane.open_file(item))
       return;
 
-    Rid PeerCurrentFile  = Rwidget_find(window, "PeerCurrentFile");
+    Rid PeerCurrentFile = Rwidget_find(window, "PeerCurrentFile");
     Rid LocalCurrentFile = Rwidget_find(window, "LocalCurrentFile");
 
     if (LocalCurrentFile != R_INVALID_ID) {
@@ -365,7 +424,7 @@ private:
       return;
 
     std::string selected_peer = found->second;
-    last_Peer                 = selected_peer;
+    last_Peer = selected_peer;
     peer.load_peer_files(selected_peer);
 
     Rid label = Rwidget_find(window, "PeerPath");
@@ -379,11 +438,11 @@ private:
 
   void toggle_insert_mode(Rid sender, const char *action, void *user_data) {
     if (insert_mode) {
-      insert_mode     = false;
+      insert_mode = false;
       Rid insert_mode = Rwidget_find(window, "InsertModeButton");
       Rbutton_set_text(insert_mode, "CHUNK");
     } else {
-      insert_mode     = true;
+      insert_mode = true;
       Rid insert_mode = Rwidget_find(window, "InsertModeButton");
       Rbutton_set_text(insert_mode, "RAW");
       Rwidget_set_visibility(insert_button, R_HIDDEN);
@@ -402,6 +461,10 @@ private:
 
     chunk.set_selected_chunk("");
     cursor.set_is_cursor_saved(false);
+  }
+
+  void on_toggle_peer_pane(Rid sender, const char *action, void *user_data) {
+    peer_pane_view.toggle();
   }
 
   int peer_editor_event(Rid widget, const REvent *event, void *user_data) {
@@ -450,6 +513,10 @@ private:
   static void trampoline_peer_button_clicked(Rid button, void *user_data) {
     static_cast<UI *>(user_data)->on_peer_button_clicked(button, nullptr);
   }
+  static void trampoline_toggle_peer_pane(Rid sender, const char *action,
+                                          void *user_data) {
+    static_cast<UI *>(user_data)->on_toggle_peer_pane(sender, action, nullptr);
+  }
 
   void bind_callbacks() {
     Rtree_view_set_activated_callback(local.get_tree(), trampoline_open_file,
@@ -462,12 +529,14 @@ private:
     Raction_bind("editor.save", trampoline_save_file, this);
     Raction_bind("chunk.InsertButton", trampoline_insert_chunk, this);
     Raction_bind("chunk.InsertModeButton", trampoline_toggle_insert_mode, this);
+    Raction_bind("peer.TogglePeer", trampoline_toggle_peer_pane, this);
   }
 
   void unbind_callbacks() {
     Raction_unbind("editor.save");
     Raction_unbind("chunk.InsertButton");
     Raction_unbind("chunk.InsertModeButton");
+    Raction_unbind("peer.TogglePeer"); // collapsible_pane
   }
 
   void set_folder_paths(const fs::path &rootfolder,
@@ -483,9 +552,9 @@ private:
   }
 
   void update_path_labels() {
-    Rid local_cwd      = Rwidget_find(window, "LocalPath");
+    Rid local_cwd = Rwidget_find(window, "LocalPath");
     Rid local_cwd_name = Rwidget_find(window, "Local_FolderName");
-    Rid local_cwf      = Rwidget_find(window, "LocalCurrentFile");
+    Rid local_cwf = Rwidget_find(window, "LocalCurrentFile");
 
     Rid peer_cwd = Rwidget_find(window, "PeerPath");
     Rid peer_cwf = Rwidget_find(window, "PeerCurrentFile");
@@ -521,6 +590,15 @@ private:
       std::cout << "A TreeView or TextEditor was not found!\n";
       return false;
     }
+
+    // ── collapsible peer pane wiring ──
+    peer_pane_view.set_pane(Rwidget_find(window, "PeerPane"));
+    peer_pane_view.set_toggle_button(Rwidget_find(window, "TogglePeerButton"));
+    peer_pane_view.set_labels("HIDE PEER", "SHOW PEER");
+
+    if (!peer_pane_view.is_valid())
+      std::cout << "PeerPane or TogglePeerButton not found!\n";
+    // ── end collapsible peer pane wiring ──
 
     return true;
   }
@@ -572,8 +650,8 @@ private:
       return false;
 
     std::vector<std::string> lines;
-    std::stringstream        input(text);
-    std::string              line;
+    std::stringstream input(text);
+    std::string line;
 
     while (std::getline(input, line))
       lines.push_back(line);
@@ -583,8 +661,8 @@ private:
       return false;
     }
 
-    int depth          = 0;
-    int opening_line   = -1;
+    int depth = 0;
+    int opening_line = -1;
     int opening_column = -1;
 
     for (int i = clicked_line; i >= 0; i--) {
@@ -605,7 +683,7 @@ private:
           depth++;
         } else if (lines[i][j] == '{') {
           if (depth == 0) {
-            opening_line   = i;
+            opening_line = i;
             opening_column = j;
             break;
           }
@@ -672,7 +750,7 @@ private:
 
           if (depth == 0) {
             start = first_line;
-            end   = i;
+            end = i;
             return true;
           }
         }
@@ -698,7 +776,7 @@ private:
     const char *text = Rtext_editor_get_text(peer.get_editor());
 
     std::stringstream input(text);
-    std::string       line;
+    std::string line;
 
     std::string selected_chunk;
 

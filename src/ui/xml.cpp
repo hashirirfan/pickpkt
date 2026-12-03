@@ -12,12 +12,19 @@ std::string ui_xml{R"XML(
 					<Label Name="Node-id" Class="muted-label" TextSize="13" ></Label>
 				</Border>
 				<Spacer Slot.Fill="16"/>
+				<!-- <-- ADDED (CHANGE 8): peer-pane toggle button -->
+				<Button Slot.VAlign="Center" Text="HIDE PEER"
+				        Name="TogglePeerButton" Class="mode-toggle"
+				        OnClicked="peer.TogglePeer"/>
+				<!-- end ADDED -->
 				<Button Slot.VAlign="Center" Text="INSERT" Name="InsertButton" Class="insert-action" OnClicked="chunk.InsertButton"/>
+
 				<Button Slot.VAlign="Center" Text="RAW" Name="InsertModeButton" Class="mode-toggle" OnClicked="chunk.InsertModeButton"/>
 			</Hbox>
 		</Border>
 		<Splitter Height="120" Slot.HAlign="Fill" Slot.VAlign="Fill" Slot.Fill="1" Metric.CornerRadius="0" Metric.BorderWidth="0" Metric.Spacing="0" Metric.Indent="0" Metric.SplitterSize="8" Metric.CheckSize="0">
-			<vbox Slot.Fill="0.5">
+			<!-- <-- CHANGED (CHANGE 8): added Name="LocalPane" -->
+			<vbox Slot.Fill="0.5" Name="LocalPane">
 				<Border>
 					<vbox>
 						<Border Class="local-header" Padding="14,4,8,4">
@@ -40,7 +47,8 @@ std::string ui_xml{R"XML(
 					<TextEditor Name="local_code" Language="C++" LineNumbers="true" TextSize="13" Slot.Fill="1" Class="local-editor"/>
 				</Hbox>
 			</vbox>
-			<vbox Slot.Fill="0.5">
+			<!-- <-- CHANGED (CHANGE 8): added Name="PeerPane" -->
+			<vbox Slot.Fill="0.5" Name="PeerPane">
 				<Border>
 					<vbox>
 						<Border Class="peer-header" Padding="14,4,8,4">
