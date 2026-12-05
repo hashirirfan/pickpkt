@@ -3,176 +3,188 @@
 std::string ui_xml{R"XML(
 <?xml version="1.0" encoding="UTF-8"?>
 <Window Title="pickpkt" Width="1450" Height="850" MinWidth="1050" Theme="theme.xml">
-	<vbox>
-		<Border Class="top-navbar" Padding="6">
-			<Hbox Spacing="12">
-				<Spacer Slot.Fill="0.2"/>
-				<Label Class="app-title" Slot.VAlign="Center" Wrap="false" Text="PickPkt" TextAlign="Center" Markdown="true" Selectable="false" TextSize="17">**P2PC** - Code Sync Application</Label>
-				<Border Class="node-pill" Metric.CornerRadius="14" Padding="8" Slot.VAlign="Center">
-					<Label Name="Node-id" Class="muted-label" TextSize="13" ></Label>
+	<VBox Spacing="0">
+		<!-- Top bar -->
+		<Border Class="top-navbar" Padding="16,8">
+			<HBox Spacing="8" Height="32">
+				<Label Class="app-title" Slot.VAlign="Center" Wrap="false" Text="PickPkt" TextAlign="Center" Markdown="true" Selectable="false" TextSize="19">PickPkt</Label>
+				<Border Class="node-pill" Padding="12,4" Slot.VAlign="Center">
+					<Label Name="Node-id" Class="muted-label" TextSize="13"></Label>
 				</Border>
-				<Spacer Slot.Fill="16"/>
+				<Spacer Slot.Fill="1"/>
 				<Button Slot.VAlign="Center" Text="INSERT" Name="InsertButton" Class="insert-action" OnClicked="chunk.InsertButton"/>
 				<Button Slot.VAlign="Center" Text="RAW" Name="InsertModeButton" Class="mode-toggle" OnClicked="chunk.InsertModeButton"/>
-			</Hbox>
+			</HBox>
 		</Border>
-		<Splitter Height="120" Slot.HAlign="Fill" Slot.VAlign="Fill" Slot.Fill="1" Metric.CornerRadius="0" Metric.BorderWidth="0" Metric.Spacing="0" Metric.Indent="0" Metric.SplitterSize="8" Metric.CheckSize="0">
-			<vbox Slot.Fill="0.5">
-				<Border>
-					<vbox>
-						<Border Class="local-header" Padding="14,4,8,4">
-							<Hbox Spacing="6">
-								<Label Class="local-accent" TextSize="14" Markdown="true" Slot.VAlign="Center" Wrap="false">**YOU**</Label>
-								<Spacer Slot.Fill="1"/>
-								<Button Style="Primary" Metric.CornerRadius="8" OnClicked="editor.save">Save</Button>
-							</Hbox>
+
+		<Splitter Slot.HAlign="Fill" Slot.VAlign="Fill" Slot.Fill="1" MinPaneSize="320">
+			<!-- Local pane -->
+			<VBox Slot.Fill="0.5" Spacing="0">
+				<Border Class="local-header" Padding="16,8">
+					<HBox Spacing="8" Height="32">
+						<Border Class="section-chip" Padding="12,6" Slot.VAlign="Center">
+							<Label Class="section-label" TextSize="14" Wrap="false" Slot.VAlign="Center">Local</Label>
 						</Border>
-						<Border Class="local-pathbar" Padding="8,0,8,0">
-							<Hbox Height="29">
-								<Label TextSize="14" Class="local-accent" Name="Local_FolderName" Markdown="true" Wrap="false" Slot.VAlign="Center">**src** /</Label>
-								<Label TextSize="14" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="LocalCurrentFile">sync.cpp</Label>
-							</Hbox>
-						</Border>
-					</vbox>
+						<Spacer Slot.Fill="1"/>
+						<Button Slot.VAlign="Center" Height="32" Style="Primary" OnClicked="editor.save">Save</Button>
+					</HBox>
 				</Border>
-				<Hbox Slot.Fill="20">
-					<TreeView Slot.Fill="0.3" Name="local_file_explorer" Class="local-tree"/>
-					<TextEditor Name="local_code" Language="C++" LineNumbers="true" TextSize="13" Slot.Fill="1" Class="local-editor"/>
-				</Hbox>
-			</vbox>
-			<vbox Slot.Fill="0.5">
-				<Border>
-					<vbox>
-						<Border Class="peer-header" Padding="14,4,8,4">
-							<Hbox Spacing="4" Name="peer-buttons-container">
-							</Hbox>
-						</Border>
-						<Border Class="peer-pathbar" Padding="8,0,8,0">
-							<Hbox Height="29">
-								<Label TextSize="14" Class="peer-accent" Markdown="true" Wrap="false" Slot.VAlign="Center" Name="Parent_PeerPath"></Label>
-								<Label TextSize="14" Class="peer-accent" Wrap="false" Slot.VAlign="Center" Name="PeerPath">/</Label>
-								<Label TextSize="14" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="PeerCurrentFile"></Label>
-							</Hbox>
-						</Border>
-					</vbox>
+				<Border Class="local-pathbar" Padding="16,4">
+					<HBox Spacing="4" Height="24">
+						<Label TextSize="14" Class="local-accent" Name="Local_FolderName" Markdown="true" Wrap="false" Slot.VAlign="Center">**src** /</Label>
+						<Label TextSize="14" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="LocalCurrentFile">sync.cpp</Label>
+					</HBox>
 				</Border>
-				<Hbox Slot.Fill="20">
-					<TreeView Slot.Fill="0.3" Name="peer_file_explorer" Class="peer-tree"/>
-					<TextEditor Name="peer_code" Language="C++" LineNumbers="true" ReadOnly="true" TextSize="13" Slot.Fill="1" Class="peer-editor"/>
-				</Hbox>
-			</vbox>
+				<Border Class="pane-surface" Slot.Fill="1" CornerRadius="8,8,0,0" Clip="true" Padding="0">
+					<HBox Spacing="0">
+						<TreeView Slot.Fill="0.3" Name="local_file_explorer" Class="local-tree"/>
+						<TextEditor Name="local_code" Language="C++" LineNumbers="true" TextSize="13" Slot.Fill="1" Class="local-editor"/>
+					</HBox>
+				</Border>
+			</VBox>
+			<!-- Peer pane -->
+			<VBox Slot.Fill="0.5" Spacing="0">
+				<Border Class="peer-header" Padding="16,8">
+					<HBox Spacing="8" Height="32">
+						<Border Class="section-chip" Padding="12,6" Slot.VAlign="Center">
+							<Label Class="section-label" TextSize="14" Wrap="false" Slot.VAlign="Center">Peers</Label>
+						</Border>
+						<HBox Name="peer-buttons-container" Spacing="8" Slot.VAlign="Center">
+						</HBox>
+						<Spacer Slot.Fill="1"/>
+						<Border Class="readonly-chip" Padding="12,6" Slot.VAlign="Center">
+							<Label Class="chip-label" TextSize="12" Wrap="false">🔒 Read-only</Label>
+						</Border>
+					</HBox>
+				</Border>
+				<Border Class="peer-pathbar" Padding="16,4">
+					<HBox Spacing="4" Height="24">
+						<Label TextSize="14" Class="peer-accent" Markdown="true" Wrap="false" Slot.VAlign="Center" Name="Parent_PeerPath"></Label>
+						<Label TextSize="14" Class="peer-accent" Wrap="false" Slot.VAlign="Center" Name="PeerPath">/</Label>
+						<Label TextSize="14" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="PeerCurrentFile"></Label>
+					</HBox>
+				</Border>
+				<Border Class="pane-surface" Slot.Fill="1" CornerRadius="8,8,0,0" Clip="true" Padding="0">
+					<HBox Spacing="0">
+						<TreeView Slot.Fill="0.3" Name="peer_file_explorer" Class="peer-tree"/>
+						<TextEditor Name="peer_code" Language="C++" LineNumbers="true" ReadOnly="true" TextSize="13" Slot.Fill="1" Class="peer-editor"/>
+					</HBox>
+				</Border>
+			</VBox>
+
 		</Splitter>
-	</vbox>
+	</VBox>
 </Window>
 )XML"};
 
-std::string theme_xml{R"XML(<?xml version="1.0" encoding="UTF-8"?>
-<Theme Name="pickpkt-dark" Base="Dark" Accent="#2DD4A7" CornerRadius="8">
-
+std::string theme_xml{R"XML(
+<?xml version="1.0" encoding="UTF-8"?>
+<Theme Name="pickpkt-dark" Base="Dark" Dark="true" Accent="#956750" CornerRadius="8">
     <Colors
-        Window="#0A0B0D" Panel="#101215" Border="#24272C"
-        Text="#E4E6EA" TextDisabled="#7C828C" TextPlaceholder="#6B717B"
-        Accent="#2DD4A7" AccentHovered="#4BE3BA" AccentPressed="#20B18B" AccentText="#04140F"
-        Control="#16181C" ControlHovered="#1E2126" ControlPressed="#272B32" ControlBorder="#2A2E35"
-        Input="#14161A" Focus="#2DD4A7" Selection="#14352D" RowHovered="#16191D"
-        Separator="#24272C" Header="#0D0F11" HeaderHovered="#16191D"
-        Popup="#121418" PopupBorder="#2A2E35"
-        Tooltip="#1E2126" TooltipText="#F0F2F5"
-        Success="#3DDC97" Warning="#F0B04C" Danger="#F07178" Link="#7AA7FF"
-        Code="#0E1013" SearchMatch="#4A3B1C" SearchCurrent="#6B5224"
+        Window="#0C0B0D" Panel="#211E23" Border="#26222A"
+        Text="#E9E5E8" TextDisabled="#6E6870" TextPlaceholder="#6E6870"
+        Accent="#956750" AccentHovered="#AB7B63" AccentPressed="#7E5744" AccentText="#FFF8F6"
+        Control="#201D22" ControlHovered="#29252C" ControlPressed="#332E36" ControlBorder="#312C35"
+        Input="#0F0E11" Focus="#AB7B63" Selection="#41312A" RowHovered="#242128"
+        Track="#0F0E11" Handle="#37323B" HandleHovered="#4A444E"
+        Separator="#26222A" Header="#0C0B0D" HeaderHovered="#201D22" TabActive="#201D22"
+        Popup="#211E23" PopupBorder="#312C35" Shadow="#000000B3"
+        Tooltip="#29252C" TooltipText="#F4F0F2" Switch="#956750"
+        Success="#86B397" Warning="#D6B070" Danger="#E5736F" Link="#94AACB"
+        Code="#1B191D" SearchMatch="#4A3B1C" SearchCurrent="#6B5224"
     />
 
-    <Metrics CornerRadius="8" ControlHeight="32" FontSize="14" Spacing="8" RowHeight="30" ScrollbarSize="10"/>
+    <Metrics CornerRadius="8" BorderWidth="1" ControlHeight="32" FontSize="14"
+             PaddingX="12" PaddingY="8" Spacing="8" RowHeight="28" Indent="16"
+             ScrollbarSize="10" SplitterSize="8" CheckSize="16" SliderHandleSize="16"
+             PopupRadius="10"/>
 
     <Syntax
-        Keyword="#82A8FF" String="#9CC4FF" Number="#FF8A80" Comment="#6F7782"
-        Function="#7CC4F5" Type="#4FD1C0" Punctuation="#D8DBE0" Directive="#82A8FF"
+        Keyword="#8CA9DD" String="#94C8A2" Number="#E58A94" Comment="#7C7780"
+        Function="#E0C080" Type="#6FC3B6" Punctuation="#C9C3C8" Directive="#8CA9DD"
+        Tag="#8CA9DD" Attribute="#E0C080" Heading="#D1AF9F" Strong="#E9E5E8"
+        Emphasis="#C9C3C8" Link="#94AACB"
     />
 
-    <!-- ===== Chrome ===== -->
-    <Style Widget="Border" Class="top-navbar"     Panel="#0C0D10" Border="#24272C"/>
-    <Style Widget="Border" Class="status-bar"     Panel="#0C0D10" Border="#24272C"/>
-    <Style Widget="Border" Class="breadcrumb-bar" Panel="#0C0D10" Border="#24272C"/>
-    <Style Widget="Border" Class="local-header"   Panel="#0C0D10" Border="#24272C"/>
-    <Style Widget="Border" Class="peer-header"    Panel="#0C0D10" Border="#24272C"/>
+    <Style Widget="Border" Class="top-navbar"     Panel="#0C0B0D" Border="#26222A" CornerRadius="0"/>
+    <Style Widget="Border" Class="status-bar"     Panel="#0C0B0D" Border="#26222A" CornerRadius="0"/>
+    <Style Widget="Border" Class="breadcrumb-bar" Panel="#0C0B0D" Border="#26222A" CornerRadius="0"/>
+    <Style Widget="Border" Class="local-header"   Panel="#0C0B0D" Border="#26222A" CornerRadius="0"/>
+    <Style Widget="Border" Class="peer-header"    Panel="#0C0B0D" Border="#26222A" CornerRadius="0"/>
+    <Style Widget="Border" Class="local-pathbar"  Panel="#121114" Border="#26222A" CornerRadius="0"/>
+    <Style Widget="Border" Class="peer-pathbar"   Panel="#121114" Border="#26222A" CornerRadius="0"/>
+    <Style Widget="Border" Class="node-pill"      Panel="#1B191D" Border="#2A262C" CornerRadius="12"/>
 
-    <!-- ===== Badges & pills ===== -->
-    <Style Widget="Label" Class="badge-you"     Panel="#133A2E" Text="#3DDC97" CornerRadius="4"/>
-    <Style Widget="Label" Class="badge-peers"   Panel="#23262B" Text="#AEB4BE" CornerRadius="4"/>
-    <Style Widget="Label" Class="badge-new"     Panel="#23262B" Text="#E4E6EA" CornerRadius="4"/>
-    <Style Widget="Label" Class="badge-differs" Panel="#3A2D12" Text="#F0B04C" CornerRadius="4"/>
+    <Style Widget="Border" Class="section-chip"  Panel="#1B191D" Border="#2A262C" CornerRadius="13"/>
+    <Style Widget="Label"  Class="section-label" Text="#8F8990" FontSize="12"/>
+    <Style Widget="Border" Class="readonly-chip" Panel="#1B191D" Border="#2A262C" CornerRadius="13"/>
+    <Style Widget="Label"  Class="chip-label"    Text="#8F8990"/>
+
+    <Style Widget="Label" Class="badge-you"     Panel="#30221D" Text="#D1AF9F" CornerRadius="6"/>
+    <Style Widget="Label" Class="badge-peers"   Panel="#201D22" Text="#A9A2A8" CornerRadius="6"/>
+    <Style Widget="Label" Class="badge-new"     Panel="#201D22" Text="#E9E5E8" CornerRadius="6"/>
+    <Style Widget="Label" Class="badge-differs" Panel="#2E2717" Text="#D6B070" CornerRadius="6"/>
 
     <Style Widget="Button" Class="peer-pill"
-           Control="#101215" ControlHovered="#16191D" ControlPressed="#1E2126"
-           ControlBorder="#2A2E35" Text="#D5D8DD" CornerRadius="20"/>
+           Control="#1D1A1F" ControlHovered="#26222A" ControlPressed="#17151A"
+           ControlBorder="#2F2A33" Text="#D2CCD1" CornerRadius="16"/>
     <Style Widget="Button" Class="peer-pill-selected"
-           Control="#16191D" ControlHovered="#1E2126" ControlPressed="#272B32"
-           ControlBorder="#C9CDD4" Text="#F0F2F5" CornerRadius="20"/>
+           Control="#956750" ControlHovered="#AB7B63" ControlPressed="#7E5744"
+           ControlBorder="#956750" Text="#FFF8F6" CornerRadius="16"/>
+    <Style Widget="Button" Class="peer-pill-offline"
+           Control="#00000000" ControlHovered="#151316" ControlPressed="#1A181C"
+           ControlBorder="#2F2A33" Text="#77717A" CornerRadius="16"/>
 
-    <Style Widget="Label" Class="status-online"  Text="#3DDC97"/>
-    <Style Widget="Label" Class="status-offline" Text="#7C828C"/>
+    <Style Widget="Label" Class="status-online"  Text="#86B397"/>
+    <Style Widget="Label" Class="status-offline" Text="#77717A"/>
 
-    <!-- ===== File trees ===== -->
+    <Style Widget="Border" Class="pane-surface" Panel="#1B191D" Border="#2E2A32" CornerRadius="0"/>
+
     <Style Widget="TreeView" Class="local-tree"
-           Panel="#0A0B0D" Text="#C9CDD4" Border="#24272C"
-           Selection="#123329" RowHovered="#14171B" Accent="#2DD4A7"/>
+           Panel="#00000000" Input="#00000000" Text="#C9C3C8" Border="#00000000"
+           Selection="#30221D" RowHovered="#242128" Accent="#D1AF9F" CornerRadius="8"/>
     <Style Widget="TreeView" Class="peer-tree"
-           Panel="#0A0B0D" Text="#C9CDD4" Border="#24272C"
-           Selection="#1B2A3D" RowHovered="#14171B" Accent="#E4E6EA"/>
+           Panel="#00000000" Input="#00000000" Text="#C9C3C8" Border="#00000000"
+           Selection="#232D40" RowHovered="#242128" Accent="#94AACB" CornerRadius="8"/>
 
-    <!-- ===== Editors ===== -->
     <Style Widget="TextEditor" Class="local-editor"
-           Panel="#0A0B0D" Text="#E4E6EA" Border="#24272C"
-           Selection="#14352D" Focus="#2DD4A7" Accent="#F0B04C"/>
+           Panel="#00000000" Input="#00000000" Code="#00000000" Text="#E9E5E8" Border="#00000000"
+           Selection="#41312A" Focus="#AB7B63" Accent="#E7CDC0" CornerRadius="8"/>
     <Style Widget="TextEditor" Class="peer-editor"
-           Panel="#0A0B0D" Text="#E4E6EA" Border="#24272C"
-           Selection="#1B2A3D" Focus="#7AA7FF" Accent="#F0B04C"/>
+           Panel="#00000000" Input="#00000000" Code="#00000000" Text="#E9E5E8" Border="#00000000"
+           Selection="#26324A" Focus="#00000000" Accent="#E7CDC0" CornerRadius="8"/>
 
-    <!-- ===== Chunk cards ===== -->
-    <Style Widget="Border" Class="chunk"         Panel="#0A0B0D" Border="#24272C" Accent="#2A2E35"/>
-    <!-- Chunk that differs from the peer: amber left rail -->
-    <Style Widget="Border" Class="chunk-differs" Panel="#0A0B0D" Border="#24272C" Accent="#F0B04C"/>
-    <!-- Highlighted peer chunk that can be moved to cursor -->
-    <Style Widget="Border" Class="chunk-movable" Panel="#15171B" Border="#24272C" Accent="#C9CDD4"/>
-    <!-- Insertion preview at the cursor: teal, dashed -->
-    <Style Widget="Border" Class="insert-preview" Panel="#0D2623" Border="#2DD4A7" Accent="#2DD4A7"/>
 
-    <Style Widget="Label" Class="chunk-title"         Text="#9AA0AA"/>
-    <Style Widget="Label" Class="chunk-differs-label" Text="#F0B04C"/>
 
-    <!-- ===== Labels ===== -->
-    <Style Widget="Label" Class="local-accent" Text="#F0B04C"/>
-    <Style Widget="Label" Class="peer-accent"  Text="#7AA7FF"/>
-    <Style Widget="Label" Class="muted-label"  Text="#7C828C"/>
-    <Style Widget="Label" Class="app-title"    Text="#F0F2F5"/>
-    <Style Widget="Label" Class="line-number"  Text="#5F656F"/>
+    <Style Widget="Label" Class="local-accent"  Text="#D1AF9F"/>
+    <Style Widget="Label" Class="peer-accent"   Text="#94AACB"/>
+    <Style Widget="Label" Class="muted-label"   Text="#8F8990"/>
+    <Style Widget="Label" Class="normal-label"  Text="#E9E5E8"/>
+    <Style Widget="Label" Class="app-title"     Text="#F4F0F2"/>
+    <Style Widget="Label" Class="line-number"   Text="#6A646C"/>
 
-    <!-- ===== Buttons ===== -->
-    <!-- Teal "Move" confirm button -->
     <Style Widget="Button" Class="insert-action"
-           Accent="#2DD4A7" AccentHovered="#4BE3BA" AccentPressed="#20B18B"
-           AccentText="#04140F" CornerRadius="4"/>
+           Accent="#956750" AccentHovered="#AB7B63" AccentPressed="#7E5744"
+           AccentText="#FFF8F6" CornerRadius="8"/>
     <Style Widget="Button" Class="mint-button"
-           Control="#74d4a0" ControlHovered="#EAFBF1" ControlPressed="#C5E8D3"
-           ControlBorder="#B8DCC6" Text="#193327"
-           CornerRadius="6"/>
-    <!-- Cream "Move to cursor" button -->
+           Control="#30221D" ControlHovered="#41312A" ControlPressed="#251B17"
+           ControlBorder="#674537" Text="#D1AF9F" CornerRadius="8"/>
     <Style Widget="Button" Class="move-to-cursor"
-           Control="#E8E1D2" ControlHovered="#F3EDE0" ControlPressed="#D6CFBF"
-           ControlBorder="#E8E1D2" Text="#1A1A1A" CornerRadius="4"/>
-    <!-- Chunks / Raw segmented toggle -->
+           Control="#EADBCF" ControlHovered="#F5EAE0" ControlPressed="#D8C8BB"
+           ControlBorder="#EADBCF" Text="#1E1410" CornerRadius="8"/>
     <Style Widget="Button" Class="mode-toggle"
-           Control="#1B1D21" ControlHovered="#23262B" ControlPressed="#16181C"
-           ControlBorder="#2A2E35" Text="#D5D8DD" CornerRadius="6"/>
+           Control="#201D22" ControlHovered="#29252C" ControlPressed="#17141A"
+           ControlBorder="#312C35" Text="#D8D2D5" CornerRadius="8"/>
     <Style Widget="Button" Class="cancel-action"
-           Control="#0A0B0D" ControlHovered="#16191D" ControlPressed="#1E2126"
-           ControlBorder="#0A0B0D" Text="#7C828C" CornerRadius="4"/>
+           Control="#00000000" ControlHovered="#201D22" ControlPressed="#29252C"
+           ControlBorder="#00000000" Text="#8F8990" CornerRadius="8"/>
 
-    <!-- ===== Search & shortcut hint ===== -->
-    <Style Widget="TextInput" Class="global-search"
-           Input="#101215" Border="#24272C" Text="#E4E6EA"
-           TextPlaceholder="#6B717B" Focus="#2DD4A7" CornerRadius="8"/>
-    <Style Widget="Label" Class="kbd-hint" Panel="#14161A" Text="#AEB4BE" CornerRadius="4"/>
+    <Style Widget="Label" Class="kbd-hint" Panel="#1B191D" Text="#A9A2A8" CornerRadius="6"/>
+
+    <Style Widget="Button"     CornerRadius="8"/>
+    <Style Widget="TextInput"  CornerRadius="8" Input="#0F0E11" Border="#26222A"/>
+    <Style Widget="TreeView"   Panel="#1B191D" Input="#1B191D" Border="#2E2A32" Selection="#30221D" RowHovered="#242128" CornerRadius="0"/>
+    <Style Widget="TextEditor" Panel="#1B191D" Input="#1B191D" Code="#1B191D" Border="#2E2A32" Selection="#41312A" CornerRadius="0"/>
 
 </Theme>
 )XML"};
