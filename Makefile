@@ -19,6 +19,7 @@ CFLAGS:=-Wall -Wextra
 DEBUG_FLAGS:= -g -fsanitize=address
 RELEASE_FLAGS:= -O3
 LIB_FLAGS:= -lraven -lX11 -ldl -lpthread -lm
+CPP_STD= -std=c++20
 
 
 ${BINARY}: ${OBJ}
@@ -26,11 +27,11 @@ ${BINARY}: ${OBJ}
 
 ${BUILD_DIR}/%.cpp.o: %.cpp 
 	mkdir -p $(dir $@)
-	${CC} ${CFLAGS} ${DEP_FLAGS} -I${INCLUDE_DIR} -c $< -o $@
+	${CC} ${CFLAGS} ${CPP_STD} ${DEP_FLAGS} -I${INCLUDE_DIR} -c $< -o $@
 
 release: 
 	mkdir -p ${dir ${RELEASE_BIN}}
-	${CC} -I${INCLUDE_DIR} -L${LIB_DIR} ${SRC} -o ${RELEASE_BIN} ${LIB_FLAGS} ${RELEASE_FLAGS}
+	${CC} ${CPP_STD} -I${INCLUDE_DIR} -L${LIB_DIR} ${SRC} -o ${RELEASE_BIN} ${LIB_FLAGS} ${RELEASE_FLAGS}
 
 run: ${BINARY}
 	${BINARY}
