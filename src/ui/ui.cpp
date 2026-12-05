@@ -248,6 +248,7 @@ public:
       return;
     Rlabel_set_text(widget, id.c_str());
   }
+
   void update_peers(const std::vector<PeerInfo> &peerinfo) {
     create_peer_button(peerinfo);
   }
@@ -266,6 +267,8 @@ public:
   bool initialize() {
     if (!raven::init(R_BACKEND_VULKAN)) {
       std::cout << "Failed to initialize Raven\n";
+      raven::shutdown();
+
       return false;
     }
 
@@ -434,7 +437,6 @@ private:
 
   static void trampoline_open_file(Rid tree, Rid item, void *user_data) {
     UI *ui = static_cast<UI *>(user_data);
-
     if (tree == ui->local.get_tree())
       ui->open_file(ui->local, item);
     else if (tree == ui->peer.get_tree())
@@ -534,6 +536,7 @@ private:
   }
 
   void update_state() {
+
     if (!find_panes())
       return;
 
@@ -718,5 +721,162 @@ private:
     Rtext_editor_select(peer.get_editor(), start, 0, end, end_column);
 
     Rwidget_set_visibility(insert_button, R_VISIBLE);
+  }
+};
+
+class Dialog {
+
+  Rid window        = R_INVALID_ID;
+  Rid deviceName    = R_INVALID_ID;
+  Rid panel         = R_INVALID_ID;
+  Rid directoryPath = R_INVALID_ID;
+  Rid submit_button = R_INVALID_ID;
+  Rid browse_button = R_INVALID_ID;
+
+  bool data_dialog_shown = false;
+
+  std::string dp = "";
+  std::string dn = "";
+
+private:
+  static void trampoline_submit_callback(Rid sender, void *user_data) {
+    Dialog *ui = static_cast<Dialog *>(user_data);
+    ui->submit_callback(sender, nullptr);
+  }
+
+  void submit_callback(Rid sender, void *user_data) {
+    dn = Rtext_input_get_text(deviceName);
+    dp = Rtext_input_get_text(directoryPath);
+
+    Rwindow_close(window);
+  }
+
+  static void trampoline_browse_callback(Rid sender, void *user_data) {
+    Dialog *ui = static_cast<Dialog *>(user_data);
+    ui->browse_callback(sender, nullptr);
+  }
+
+  void browse_callback(Rid sender, void *user_data) {
+    RFileDialogDesc desc = {};
+
+    desc.parent = window;
+    desc.title  = "Select a directory";
+
+    const char *folder = Rfile_dialog_select_folder(&desc);
+
+    if (folder != nullptr) {
+      dp = folder;
+
+      Rtext_input_set_text(directoryPath, dp.c_str());
+    }
+  }
+
+public:
+  bool initialize() {
+    if (!raven::init(R_BACKEND_VULKAN)) {
+      std::cout << "Failed to initialize Raven\n";
+      raven::shutdown();
+      return false;
+    }
+
+    window =
+    Rwindow_create("PickPkt", 400, 350,
+                   R_WINDOW_DEFAULT | R_WINDOW_NO_RESIZE | R_WINDOW_BORDERLESS);
+
+    const char *name =
+    Rtheme_load_from_memory(theme_xml.c_str(), theme_xml.size());
+
+    Rtheme_use(name);
+
+    if (window == R_INVALID_ID)
+      return false;
+
+    data_dialog();
+    return true;
+  }
+
+  bool run() { return raven::wait_frame(-1.0); }
+
+  void        shutdown() { raven::shutdown(); }
+  std::string getDeviceName() const { return dn; }
+
+  std::string getDirectoryPath() const { return dp; }
+
+private:
+  void data_dialog() {
+    if (data_dialog_shown)
+      return;
+
+    data_dialog_shown = true;
+    // Create
+    panel         = Rwidget_create(R_WIDGET_VBOX);
+    deviceName    = Rwidget_create(R_WIDGET_TEXT_INPUT);
+    directoryPath = Rwidget_create(R_WIDGET_TEXT_INPUT);
+    browse_button = Rwidget_create(R_WIDGET_BUTTON);
+    submit_button = Rwidget_create(R_WIDGET_BUTTON);
+
+    Rid title    = Rlabel_create("Set up this device");
+    Rid subtitle = Rlabel_create("Choose a name and a directory to continue.");
+    Rid device_label    = Rlabel_create("Device name");
+    Rid directory_label = Rlabel_create("Directory");
+    Rid directory_row   = Rwidget_create(R_WIDGET_HBOX);
+
+    // Content
+    Rtext_input_set_placeholder(deviceName, "Enter device name");
+    Rtext_input_set_placeholder(directoryPath, "Enter directory path");
+    Rbutton_set_text(browse_button, "Browse...");
+    Rbutton_set_text(submit_button, "Submit");
+
+    // Behaviour
+    Rbutton_set_clicked_callback(browse_button, trampoline_browse_callback,
+                                 this);
+    Rbutton_set_clicked_callback(submit_button, trampoline_submit_callback,
+                                 this);
+
+    // Hierarchy
+    Rwidget_add_child(panel, title);
+    Rwidget_add_child(panel, subtitle);
+    Rwidget_add_child(panel, device_label);
+    Rwidget_add_child(panel, deviceName);
+    Rwidget_add_child(panel, directory_label);
+    Rwidget_add_child(panel, directory_row);
+    Rwidget_add_child(directory_row, directoryPath);
+    Rwidget_add_child(directory_row, browse_button);
+    Rwidget_add_child(panel, submit_button);
+
+    // Spacing
+    Rpanel_set_spacing(panel, 8.0f);
+    Rpanel_set_spacing(directory_row, 8.0f);
+
+    Rslot_set_padding(device_label, 0, 8, 0, 0);
+    Rslot_set_padding(directory_label, 0, 8, 0, 0);
+    Rslot_set_padding(submit_button, 0, 16, 0, 0);
+
+    Rslot_set_fill(directoryPath, 1.0f); /* takes free width */
+    Rslot_set_halign(submit_button, R_HALIGN_RIGHT);
+
+    // Sizes
+    Rwidget_set_attribute(deviceName, "Height", "36");
+    Rwidget_set_attribute(directoryPath, "Height", "36");
+    Rwidget_set_attribute(browse_button, "Height", "36");
+    Rwidget_set_attribute(browse_button, "Width", "104");
+    Rwidget_set_attribute(submit_button, "Height", "36");
+    Rwidget_set_attribute(submit_button, "Width", "120");
+
+    // Style
+    Rwidget_set_attribute(title, "TextSize", "20");
+    Rwidget_set_attribute(subtitle, "TextSize", "13");
+    Rwidget_set_attribute(subtitle, "Color.Text", "#85858F");
+    Rwidget_set_attribute(device_label, "TextSize", "13");
+    Rwidget_set_attribute(directory_label, "TextSize", "13");
+    Rwidget_set_attribute(submit_button, "Style", "Primary");
+
+    Rwidget_set_metric(deviceName, R_METRIC_CORNER_RADIUS, 8);
+    Rwidget_set_metric(directoryPath, R_METRIC_CORNER_RADIUS, 8);
+    Rwidget_set_metric(browse_button, R_METRIC_CORNER_RADIUS, 8);
+    Rwidget_set_metric(submit_button, R_METRIC_CORNER_RADIUS, 8);
+
+    Rwindow_set_content(window, panel);
+    Rslot_set_padding(panel, 24, 24, 24, 24); /* outer margin */
   }
 };

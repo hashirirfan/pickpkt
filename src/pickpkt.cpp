@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
-std::filesystem::path root_dir{"test"};
+std::filesystem::path root_dir{"/home/abdurehman/Code/Lab/Lab-11"};
 
 void handleInterface() {
   UI  window;
@@ -58,7 +58,20 @@ void childExit(int sig) {
 }
 
 int main(int argc, char **argv) {
-  if (argc < 2)
+
+  // Asking user for node name and folder path
+  Dialog dialog;
+  dialog.initialize();
+
+  while (dialog.run()) {
+  }
+
+  root_dir         = dialog.getDirectoryPath();
+  std::string name = dialog.getDeviceName();
+
+  dialog.shutdown();
+
+  if (!std::filesystem::exists(root_dir) || !name.size())
     return 1;
 
   // End the program when child process is terminated
@@ -76,7 +89,7 @@ int main(int argc, char **argv) {
     handleInterface();
   }
 
-  NetworkManger nMan{argv[1]};
+  NetworkManger nMan{name};
   RootMGR       rootSyncer{root_dir};
 
   std::unordered_map<std::string, PeerMan> peerManagers;
