@@ -17,6 +17,7 @@ RELEASE_BIN:=${BUILD_DIR}/release/${NAME}
 DEP_FLAGS:= -MMD -MP
 CFLAGS:=-Wall -Wextra 
 DEBUG_FLAGS:= -g -fsanitize=address
+RELEASE_FLAGS:= -O3
 LIB_FLAGS:= -lraven -lX11 -ldl -lpthread -lm
 
 
@@ -26,6 +27,10 @@ ${BINARY}: ${OBJ}
 ${BUILD_DIR}/%.cpp.o: %.cpp 
 	mkdir -p $(dir $@)
 	${CC} ${CFLAGS} ${DEP_FLAGS} -I${INCLUDE_DIR} -c $< -o $@
+
+release: 
+	mkdir -p ${dir ${RELEASE_BIN}}
+	${CC} -I${INCLUDE_DIR} -L${LIB_DIR} ${SRC} -o ${RELEASE_BIN} ${LIB_FLAGS} ${RELEASE_FLAGS}
 
 run: ${BINARY}
 	${BINARY}
