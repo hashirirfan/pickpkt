@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
-std::filesystem::path root_dir{"/home/abdurehman/Code/Lab/Lab-11"};
+std::filesystem::path root_dir{"."};
 
 void handleInterface() {
   UI  window;

@@ -2,7 +2,11 @@
 
 #include "../io/io.hpp"
 #include "../network/peer.hpp"
+
+#include "raven/raven_resources.h"
 #include "raven/raven_style.h"
+#include "raven/raven_widget.h"
+#include <algorithm>
 #include <iostream>
 #include <raven.hpp>
 #include <string>
@@ -12,6 +16,79 @@
 namespace fs = std::filesystem;
 extern std::string ui_xml;
 extern std::string theme_xml;
+
+inline std::string withFileIcon(const std::string &filename) {
+  // Nerd Font glyphs as UTF-8
+  static const std::string kDefault = "\uf15b";
+  static const std::string kShell   = "\uf489"; // terminal
+  static const std::string kGit     = "\ue702";
+  static const std::string kPython  = "\ue73c";
+  static const std::string kNpm     = "\ue71e";
+  static const std::string kVim     = "\ue62b";
+  static const std::string kConfig  = "\ue615"; // gear
+  static const std::string kText    = "\uf15c";
+  static const std::string kImage   = "\uf1c5";
+
+  // 1) Exact filenames
+  static const std::unordered_map<std::string, std::string> byName = {
+  {"makefile", "\ue779"},  {".clang-format", kConfig}, {".clangd", kConfig},
+  {".gitignore", kGit},    {".gitconfig", kGit},       {".gitmux.conf", kGit},
+  {"readme.md", "\uf48a"},
+  };
+
+  // 2) Extensions
+  static const std::unordered_map<std::string, std::string> byExt = {
+  {"c", "\ue61e"},   {"cpp", "\ue61d"},  {"cc", "\ue61d"},  {"cxx", "\ue61d"},
+  {"h", "\uf0fd"},   {"hpp", "\uf0fd"},  {"py", kPython},   {"js", "\ue74e"},
+  {"ts", "\ue628"},  {"json", "\ue60b"}, {"md", "\ue73e"},  {"html", "\ue736"},
+  {"css", "\ue749"}, {"xml", "\uf121"},  {"sh", kShell},    {"rs", "\ue7a8"},
+  {"go", "\ue626"},  {"java", "\ue738"}, {"lua", "\ue620"}, {"txt", kText},
+  {"conf", kConfig}, {"toml", kConfig},  {"yml", kConfig},  {"yaml", kConfig},
+  {"png", kImage},   {"jpg", kImage},    {"jpeg", kImage},  {"gif", kImage},
+  {"svg", kImage},   {"icon", kImage},   {"pdf", "\uf1c1"}, {"zip", "\uf1c6"},
+  {"tar", "\uf1c6"}, {"gz", "\uf1c6"},
+  };
+
+  // 3) Prefixes for dotfiles like .bash_history, .zcompdump, .python_history
+  static const std::pair<std::string_view, const std::string *> byPrefix[] = {
+  {".bash", &kShell},    {".zsh", &kShell}, {".zcomp", &kShell},
+  {".profile", &kShell}, {".git", &kGit},   {".python", &kPython},
+  {".npm", &kNpm},       {".vim", &kVim},
+  };
+
+  auto lower = [](std::string s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
+      return static_cast<char>(std::tolower(c));
+    });
+    return s;
+  };
+
+  const std::string  name = lower(filename);
+  const std::string *icon = &kDefault;
+
+  if (auto it = byName.find(name); it != byName.end()) {
+    icon = &it->second;
+  } else {
+    bool matched = false;
+    for (const auto &[prefix, glyph] : byPrefix) {
+      if (name.rfind(prefix, 0) == 0) { // starts with
+        icon    = glyph;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) {
+      // Ignore a leading dot so ".bashrc" has no extension but "a.png" does.
+      auto dot = name.find_last_of('.');
+      if (dot != std::string::npos && dot > 0) {
+        if (auto it = byExt.find(name.substr(dot + 1)); it != byExt.end())
+          icon = &it->second;
+      }
+    }
+  }
+
+  return *icon + " " + filename;
+}
 
 class chunk_info {
   std::string selected_chunk;
@@ -70,7 +147,8 @@ public:
     std::vector<std::string> files = IO::getRootFiles();
 
     for (const std::string &filename : files) {
-      Rid item = Rtree_view_add_item(tree, root, filename.c_str());
+      Rid item =
+      Rtree_view_add_item(tree, root, withFileIcon(filename).c_str());
 
       if (item != R_INVALID_ID)
         item_filenames[item] = filename;
@@ -96,7 +174,8 @@ public:
     std::vector<std::string> files = IO::getPeerFiles(peer);
 
     for (const std::string &filename : files) {
-      Rid item = Rtree_view_add_item(tree, root, filename.c_str());
+      Rid item =
+      Rtree_view_add_item(tree, root, withFileIcon(filename).c_str());
 
       if (item != R_INVALID_ID)
         item_filenames[item] = filename;
@@ -141,7 +220,8 @@ public:
     std::vector<std::string> files = IO::getRootFiles();
 
     for (const std::string &filename : files) {
-      Rid item = Rtree_view_add_item(tree, root, filename.c_str());
+      Rid item =
+      Rtree_view_add_item(tree, root, withFileIcon(filename).c_str());
 
       if (item != R_INVALID_ID)
         item_filenames[item] = filename;
@@ -168,7 +248,8 @@ public:
     std::vector<std::string> files = IO::getPeerFiles(peer);
 
     for (const std::string &filename : files) {
-      Rid item = Rtree_view_add_item(tree, root, filename.c_str());
+      Rid item =
+      Rtree_view_add_item(tree, root, withFileIcon(filename).c_str());
 
       if (item != R_INVALID_ID)
         item_filenames[item] = filename;
@@ -250,6 +331,7 @@ public:
   }
 
   void update_peers(const std::vector<PeerInfo> &peerinfo) {
+    set_peer_count(peerinfo.size());
     create_peer_button(peerinfo);
   }
 
@@ -264,6 +346,13 @@ public:
     peer.refresh_peer_files(last_Peer);
   }
 
+  void set_peer_count(size_t n) {
+    Rid widget = Rwidget_find(window, "PeerCount");
+    if (widget == R_INVALID_ID)
+      return;
+    Rlabel_set_text(widget, std::to_string(n).c_str());
+  }
+
   bool initialize() {
     if (!raven::init(R_BACKEND_VULKAN)) {
       std::cout << "Failed to initialize Raven\n";
@@ -275,8 +364,10 @@ public:
     auto created_window =
     raven::Window::create_from_xml(ui_xml.c_str(), ui_xml.size());
 
+    Rid         font = Rfont_create_from_file("../../fonts/JetBrains.ttf");
     const char *name =
     Rtheme_load_from_memory(theme_xml.c_str(), theme_xml.size());
+    Rtheme_set_font(font);
     Rtheme_use(name);
 
     if (!created_window) {
@@ -783,9 +874,10 @@ public:
     Rwindow_create("PickPkt", 400, 350,
                    R_WINDOW_DEFAULT | R_WINDOW_NO_RESIZE | R_WINDOW_BORDERLESS);
 
+    Rid         font = Rfont_create_from_file("../../fonts/JetBrains.ttf");
     const char *name =
     Rtheme_load_from_memory(theme_xml.c_str(), theme_xml.size());
-
+    Rtheme_set_font(font);
     Rtheme_use(name);
 
     if (window == R_INVALID_ID)
