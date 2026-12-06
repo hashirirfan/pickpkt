@@ -12,8 +12,10 @@
 extern std::filesystem::path root_dir;
 
 namespace IO {
-const std::filesystem::path infoPath{root_dir / ".pickpkt/info"};
-const std::filesystem::path nodePath{root_dir / ".pickpkt" / "node"};
+inline std::filesystem::path infoPath() { return root_dir / ".pickpkt/info"; };
+inline std::filesystem::path nodePath() {
+  return root_dir / ".pickpkt" / "node";
+};
 
 std::vector<std::string> getFileList(const std::filesystem::path &folder) {
   std::vector<std::string> fileList;
@@ -42,14 +44,14 @@ std::string getFileData(const std::string &path) {
 void writeNodeID(unsigned int node_id) {
   std::stringstream stream;
   stream << node_id;
-  file_helpers::writeAtomic(nodePath, stream.str());
+  file_helpers::writeAtomic(nodePath(), stream.str());
 }
 
 unsigned int readNodeID() { // Read node id from file, 0 upon failure
   unsigned int id{};
 
   try {
-    id = stoul(getFileData(nodePath));
+    id = stoul(getFileData(nodePath()));
   } catch (std::runtime_error &err) {
   }
 
@@ -70,14 +72,14 @@ void writePeerInfo(const std::vector<PeerInfo> &peers) {
     info << (int)p.isActive << "\n";
   }
 
-  writeFileData(infoPath, info.str());
+  writeFileData(infoPath(), info.str());
 }
 
 void readPeerInfo(std::vector<PeerInfo> &peers) {
   // Try to read the peer info
   std::string data{};
   try {
-    data = getFileData(infoPath);
+    data = getFileData(infoPath());
   } catch (std::runtime_error &err) {
     std::cout << "Error: peerinfo file has not been created yet !!\n";
     return;
