@@ -7,19 +7,19 @@ std::string ui_xml{R"XML(
 		<Border Class="top-navbar" Slot.Padding="14,12,14,6" BorderWidth="1" CornerRadius="14" Padding="20,0">
 			<HBox Spacing="14" Height="52">
 				<HBox Spacing="0" Slot.VAlign="Center">
-					<Label Class="app-title" Wrap="false" Selectable="false" TextSize="18">Pick</Label>
-					<Label Class="brand-clay" Wrap="false" Selectable="false" TextSize="18">Pkt</Label>
+					<Label Class="app-title" Wrap="false" Selectable="false" TextSize="18" Font="fonts/JetBrains-Bold.ttf">Pick</Label>
+					<Label Class="brand-clay" Wrap="false" Selectable="false" TextSize="18"  Font="fonts/JetBrains-Bold.ttf">Pkt</Label>
 				</HBox>
 				<Border Class="node-pill" Padding="14,6" Slot.VAlign="Center">
 					<HBox Spacing="10">
-						<Label Class="muted-label" TextSize="12" Wrap="false" Slot.VAlign="Center">Node</Label>
+						<Label Class="muted-label" TextSize="12" Wrap="false" Slot.VAlign="Center">&#xF0E8;</Label>
 						<Label Name="Node-id" Class="muted-label local-accent" TextSize="13" Wrap="false" Slot.VAlign="Center"></Label>
 					</HBox>
 				</Border>
 
 				<Spacer Slot.Fill="1"/>
 
-				<Button Slot.VAlign="Center" Height="34" Style="Primary" Text="INSERT" Name="InsertButton" Class="insert-action" OnClicked="chunk.InsertButton"/>
+				<Button Slot.VAlign="Center" Height="34" Style="Primary" Text="&#xF149; Insert" Name="InsertButton" Class="insert-action" OnClicked="chunk.InsertButton"/>
 
 				<Spacer Slot.Fill="1"/>
 
@@ -30,7 +30,7 @@ std::string ui_xml{R"XML(
 					</HBox>
 				</Border>
 
-				<Button Slot.VAlign="Center" Height="34" Text="RAW" Name="InsertModeButton" Class="mode-toggle" OnClicked="chunk.InsertModeButton"/>
+				<Button Slot.VAlign="Center" Height="34" Text="&#xF121;  Raw" Name="InsertModeButton" Class="mode-toggle" OnClicked="chunk.InsertModeButton"/>
 			</HBox>
 		</Border>
 
@@ -39,24 +39,27 @@ std::string ui_xml{R"XML(
 				<Border Class="local-header" Slot.Padding="14,0,7,0" BorderWidth="1" CornerRadius="14" Padding="12,10">
 					<HBox Spacing="8" Height="34">
 						<Border Class="section-chip local-chip" Padding="16,7" Slot.VAlign="Center">
-							<Label Class="section-label local-label" TextSize="15" Wrap="false" Slot.VAlign="Center">Local</Label>
+							<Label Class="section-label local-label" TextSize="15" Wrap="false" Slot.VAlign="Center" Font="fonts/JetBrains-Bold.ttf">&#xF109;  Local</Label>
 						</Border>
 						<Spacer Slot.Fill="1"/>
-						<Button Slot.VAlign="Center" Height="34" Style="Primary" Class="save-action" OnClicked="editor.save">Save</Button>
+						<Button Slot.VAlign="Center" Height="34" Style="Primary" Class="save-action" OnClicked="editor.save">&#xF0C7; Save</Button>
 					</HBox>
 				</Border>
-				<Border Class="local-pathbar" Padding="22,6,22,2">
-					<HBox Spacing="4" Height="24">
-						<Label TextSize="13" Class="local-accent" Name="Local_FolderName" Markdown="true" Wrap="false" Slot.VAlign="Center">**src** /</Label>
-						<Label TextSize="13" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="LocalCurrentFile">sync.cpp</Label>
-					</HBox>
-				</Border>
-				<HBox Slot.Fill="1" Spacing="10" Slot.Padding="14,4,7,14">
+				<HBox Slot.Fill="1" Spacing="10" Slot.Padding="14,8,7,14">
 					<Border Class="tree-rail local-card" BorderWidth="1" Slot.Fill="0.3" CornerRadius="14" Clip="true" Padding="6,8">
 						<TreeView Name="local_file_explorer" Class="local-tree"/>
 					</Border>
-					<Border Class="pane-surface local-card" BorderWidth="1" Slot.Fill="1" CornerRadius="14" Clip="true" Padding="4,4">
-						<TextEditor Name="local_code" Language="C++" LineNumbers="true" TextSize="15" Class="local-editor"/>
+					<Border Class="pane-surface local-card" BorderWidth="1" Slot.Fill="1" CornerRadius="14" Clip="true" Padding="0">
+						<VBox Spacing="0">
+							<Border Class="local-pathbar" Padding="16,9">
+								<HBox Spacing="0" Height="22">
+									<Label TextSize="13" Class="local-accent" Name="Local_FolderName" Markdown="true" Wrap="false" Slot.VAlign="Center"></Label>
+									<Label TextSize="13" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="LocalCurrentFile"></Label>
+								</HBox>
+							</Border>
+							<Border Class="path-divider" Height="1"/>
+							<TextEditor Name="local_code" Language="C++" LineNumbers="true" TextSize="15" Slot.Fill="1" Slot.Padding="4,4,4,4" Class="local-editor"/>
+						</VBox>
 					</Border>
 				</HBox>
 			</VBox>
@@ -65,29 +68,32 @@ std::string ui_xml{R"XML(
 				<Border Class="peer-header" Slot.Padding="7,0,14,0" BorderWidth="1" CornerRadius="14" Padding="12,10">
 					<HBox Spacing="8" Height="34">
 						<Border Class="section-chip peer-chip" Padding="16,7" Slot.VAlign="Center">
-							<Label Class="section-label peer-label" TextSize="15" Wrap="false" Slot.VAlign="Center">Peers</Label>
+							<Label Class="section-label peer-label" TextSize="15" Wrap="false" Slot.VAlign="Center" Font="fonts/JetBrains-Bold.ttf">&#xF0C0;  Peers</Label>
 						</Border>
 						<HBox Name="peer-buttons-container" Spacing="8" Slot.VAlign="Center">
 						</HBox>
 						<Spacer Slot.Fill="1"/>
 						<Border Class="readonly-chip" BorderWidth="1" Padding="14,7" Slot.VAlign="Center">
-							<Label Class="chip-label" TextSize="14" Wrap="false">Read-only</Label>
+							<Label Class="chip-label" TextSize="14" Wrap="false">&#xF023; Read-only</Label>
 						</Border>
 					</HBox>
 				</Border>
-				<Border Class="peer-pathbar" Padding="22,6,22,2">
-					<HBox Spacing="4" Height="24">
-						<Label TextSize="13" Class="peer-accent" Markdown="true" Wrap="false" Slot.VAlign="Center" Name="Parent_PeerPath"></Label>
-						<Label TextSize="13" Class="peer-accent" Wrap="false" Slot.VAlign="Center" Name="PeerPath">/</Label>
-						<Label TextSize="13" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="PeerCurrentFile"></Label>
-					</HBox>
-				</Border>
-				<HBox Slot.Fill="1" Spacing="10" Slot.Padding="7,4,14,14">
+				<HBox Slot.Fill="1" Spacing="10" Slot.Padding="7,8,14,14">
 					<Border Class="tree-rail peer-card" BorderWidth="1" Slot.Fill="0.3" CornerRadius="14" Clip="true" Padding="6,8">
 						<TreeView Name="peer_file_explorer" Class="peer-tree"/>
 					</Border>
-					<Border Class="pane-surface peer-card" BorderWidth="1" Slot.Fill="1" CornerRadius="14" Clip="true" Padding="4,4">
-						<TextEditor Name="peer_code" Language="C++" LineNumbers="true" ReadOnly="true" TextSize="15" Class="peer-editor"/>
+					<Border Class="pane-surface peer-card" BorderWidth="1" Slot.Fill="1" CornerRadius="14" Clip="true" Padding="0">
+						<VBox Spacing="0">
+							<Border Class="peer-pathbar" Padding="16,9">
+								<HBox Spacing="0" Height="22">
+									<Label TextSize="13" Class="peer-accent" Markdown="true" Wrap="false" Slot.VAlign="Center" Name="Parent_PeerPath"></Label>
+									<Label TextSize="13" Class="peer-accent" Wrap="false" Slot.VAlign="Center" Name="PeerPath">/</Label>
+									<Label TextSize="13" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="PeerCurrentFile"></Label>
+								</HBox>
+							</Border>
+							<Border Class="path-divider" Height="1"/>
+							<TextEditor Name="peer_code" Language="C++" LineNumbers="true" ReadOnly="true" TextSize="15" Slot.Fill="1" Slot.Padding="4,4,4,4" Class="peer-editor"/>
+						</VBox>
 					</Border>
 				</HBox>
 			</VBox>
@@ -129,8 +135,9 @@ std::string theme_xml{R"XML(
     <Style Widget="Border" Class="top-navbar"     Panel="#1F2022" Border="#2B2C2E" CornerRadius="14"/>
     <Style Widget="Border" Class="local-header"   Panel="#1F2022" Border="#2B2C2E" CornerRadius="14"/>
     <Style Widget="Border" Class="peer-header"    Panel="#1F2022" Border="#2B2C2E" CornerRadius="14"/>
-    <Style Widget="Border" Class="local-pathbar"  Panel="#191919" Border="#191919" CornerRadius="0"/>
-    <Style Widget="Border" Class="peer-pathbar"   Panel="#191919" Border="#191919" CornerRadius="0"/>
+    <Style Widget="Border" Class="local-pathbar"  Panel="#00000000" Border="#00000000" CornerRadius="0"/>
+    <Style Widget="Border" Class="peer-pathbar"   Panel="#00000000" Border="#00000000" CornerRadius="0"/>
+    <Style Widget="Border" Class="path-divider"   Panel="#2B2C2E" Border="#2B2C2E" CornerRadius="0"/>
 
     <Style Widget="Border" Class="node-pill"     Panel="#26292A" Border="#26292A" CornerRadius="16"/>
     <Style Widget="Border" Class="section-chip"  Panel="#262626" Border="#262626" CornerRadius="16"/>

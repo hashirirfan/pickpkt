@@ -87,7 +87,7 @@ inline std::string withFileIcon(const std::string &filename) {
     }
   }
 
-  return *icon + " " + filename;
+  return *icon + "  " + filename;
 }
 
 class chunk_info {
@@ -139,7 +139,8 @@ public:
     Rtree_view_clear_items(tree);
     item_filenames.clear();
 
-    Rid root = Rtree_view_add_item(tree, R_INVALID_ID, "My Files");
+    Rid root =
+    Rtree_view_add_item(tree, R_INVALID_ID, "\xef\x81\xbc  My Files");
 
     if (root == R_INVALID_ID)
       return;
@@ -212,7 +213,8 @@ public:
     Rtext_editor_set_text(editor, "");
     Rtree_view_clear_items(tree);
 
-    Rid root = Rtree_view_add_item(tree, R_INVALID_ID, "My Files");
+    Rid root =
+    Rtree_view_add_item(tree, R_INVALID_ID, "\xef\x81\xbc  My Files");
 
     if (root == R_INVALID_ID)
       return;
@@ -339,7 +341,6 @@ public:
 
   void refresh_last_peer_files() {
     if (last_Peer.empty()) {
-      std::cout << "No peer has been selected yet!\n";
       return;
     }
 
@@ -364,9 +365,12 @@ public:
     auto created_window =
     raven::Window::create_from_xml(ui_xml.c_str(), ui_xml.size());
 
-    Rid         font = Rfont_create_from_file("../../fonts/JetBrains.ttf");
+    Rid font     = Rfont_create_from_file("../../fonts/JetBrains.ttf");
+    Rid boldFont = Rfont_create_from_file("../../fonts/JetBrains-Bold.ttf");
+
     const char *name =
     Rtheme_load_from_memory(theme_xml.c_str(), theme_xml.size());
+    Rfont_set_variant(font, R_FONT_BOLD, boldFont);
     Rtheme_set_font(font);
     Rtheme_use(name);
 
@@ -410,7 +414,9 @@ private:
     }
   }
 
-  void save_file(Rid sender, const char *action, void *user_data) {
+  void save_file([[maybe_unused]] Rid         sender,
+                 [[maybe_unused]] const char *action,
+                 [[maybe_unused]] void       *user_data) {
     local.save_file();
   }
 
@@ -444,7 +450,7 @@ private:
     }
   }
 
-  void on_peer_button_clicked(Rid button, void *user_data) {
+  void on_peer_button_clicked(Rid button, [[maybe_unused]] void *user_data) {
 
     if (last_active_peer_button != R_INVALID_ID) {
       Rwidget_remove_class(last_active_peer_button, "mint-button");
@@ -471,20 +477,24 @@ private:
     Rwidget_add_class(button, "mint-button");
   }
 
-  void toggle_insert_mode(Rid sender, const char *action, void *user_data) {
+  void toggle_insert_mode([[maybe_unused]] Rid         sender,
+                          [[maybe_unused]] const char *action,
+                          [[maybe_unused]] void       *user_data) {
     if (insert_mode) {
       insert_mode     = false;
       Rid insert_mode = Rwidget_find(window, "InsertModeButton");
-      Rbutton_set_text(insert_mode, "CHUNK");
+      Rbutton_set_text(insert_mode, "\xEF\x86\xB2  Chunk");
     } else {
       insert_mode     = true;
       Rid insert_mode = Rwidget_find(window, "InsertModeButton");
-      Rbutton_set_text(insert_mode, "RAW");
+      Rbutton_set_text(insert_mode, "\xEF\x84\xA1  Raw");
       Rwidget_set_visibility(insert_button, R_HIDDEN);
     }
   }
 
-  void insert_chunk(Rid sender, const char *action, void *user_data) {
+  void insert_chunk([[maybe_unused]] Rid         sender,
+                    [[maybe_unused]] const char *action,
+                    [[maybe_unused]] void       *user_data) {
     if (!cursor.is_cursor_saved() || chunk.get_selected_chunk().empty())
       return;
 
@@ -498,7 +508,8 @@ private:
     cursor.set_is_cursor_saved(false);
   }
 
-  int peer_editor_event(Rid widget, const REvent *event, void *user_data) {
+  int peer_editor_event([[maybe_unused]] Rid widget, const REvent *event,
+                        [[maybe_unused]] void *user_data) {
     if (event == nullptr)
       return R_FALSE;
 
@@ -631,7 +642,7 @@ private:
     if (!find_panes())
       return;
 
-    local.set_folder_name("My Files");
+    local.set_folder_name("Root");
     local.set_folder_path("Root");
 
     peer.set_folder_name("");
@@ -835,7 +846,8 @@ private:
     ui->submit_callback(sender, nullptr);
   }
 
-  void submit_callback(Rid sender, void *user_data) {
+  void submit_callback([[maybe_unused]] Rid   sender,
+                       [[maybe_unused]] void *user_data) {
     dn = Rtext_input_get_text(deviceName);
     dp = Rtext_input_get_text(directoryPath);
 
@@ -847,7 +859,8 @@ private:
     ui->browse_callback(sender, nullptr);
   }
 
-  void browse_callback(Rid sender, void *user_data) {
+  void browse_callback([[maybe_unused]] Rid   sender,
+                       [[maybe_unused]] void *user_data) {
     RFileDialogDesc desc = {};
 
     desc.parent = window;
@@ -871,12 +884,15 @@ public:
     }
 
     window =
-    Rwindow_create("PickPkt", 400, 350,
+    Rwindow_create("PickPkt", 400, 320,
                    R_WINDOW_DEFAULT | R_WINDOW_NO_RESIZE | R_WINDOW_BORDERLESS);
 
-    Rid         font = Rfont_create_from_file("../../fonts/JetBrains.ttf");
+    Rid font     = Rfont_create_from_file("../../fonts/JetBrains.ttf");
+    Rid boldFont = Rfont_create_from_file("../../fonts/JetBrains-Bold.ttf");
+
     const char *name =
     Rtheme_load_from_memory(theme_xml.c_str(), theme_xml.size());
+    Rfont_set_variant(font, R_FONT_BOLD, boldFont);
     Rtheme_set_font(font);
     Rtheme_use(name);
 
@@ -907,7 +923,7 @@ private:
     browse_button = Rwidget_create(R_WIDGET_BUTTON);
     submit_button = Rwidget_create(R_WIDGET_BUTTON);
 
-    Rid title    = Rlabel_create("Set up this device");
+    Rid title    = Rlabel_create("\xef\x80\x93 Set up this device");
     Rid subtitle = Rlabel_create("Choose a name and a directory to continue.");
     Rid device_label    = Rlabel_create("Device name");
     Rid directory_label = Rlabel_create("Directory");
@@ -916,8 +932,8 @@ private:
     // Content
     Rtext_input_set_placeholder(deviceName, "Enter device name");
     Rtext_input_set_placeholder(directoryPath, "Enter directory path");
-    Rbutton_set_text(browse_button, "Browse...");
-    Rbutton_set_text(submit_button, "Submit");
+    Rbutton_set_text(browse_button, "\xef\x81\xbc  Browse");
+    Rbutton_set_text(submit_button, "\xef\x81\xa1  Submit");
 
     // Behaviour
     Rbutton_set_clicked_callback(browse_button, trampoline_browse_callback,
@@ -962,6 +978,10 @@ private:
     Rwidget_set_attribute(device_label, "TextSize", "13");
     Rwidget_set_attribute(directory_label, "TextSize", "13");
     Rwidget_set_attribute(submit_button, "Style", "Primary");
+
+    Rwidget_set_attribute(title, "Font", "fonts/JetBrains-Bold.ttf");
+    Rwidget_set_attribute(device_label, "Font", "fonts/JetBrains-Bold.ttf");
+    Rwidget_set_attribute(directory_label, "Font", "fonts/JetBrains-Bold.ttf");
 
     Rwidget_set_metric(deviceName, R_METRIC_CORNER_RADIUS, 8);
     Rwidget_set_metric(directoryPath, R_METRIC_CORNER_RADIUS, 8);

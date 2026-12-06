@@ -13,8 +13,8 @@
 std::filesystem::path root_dir{"."};
 
 void handleInterface() {
-  UI  window;
-  int prevPeersCount{};
+  UI           window;
+  unsigned int prevPeersCount{};
 
   if (!window.initialize())
     exit(1);
@@ -51,13 +51,13 @@ void handleInterface() {
   exit(0);
 }
 
-void childExit(int sig) {
+void childExit([[maybe_unused]] int sig) {
   waitpid(-1, nullptr, WNOHANG);
   std::cout << "Window closed, quiting !!\n";
   _exit(0);
 }
 
-int main(int argc, char **argv) {
+int main() {
 
   // Asking user for node name and folder path
   Dialog dialog;
