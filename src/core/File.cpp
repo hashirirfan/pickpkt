@@ -136,7 +136,11 @@ Change TextFile::getChange(const bool &normal) const {
   const std::filesystem::path snapshotPath =
       file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
   if (!normal) // full file request, only return do nothing else
+
+  {
+    std::cout << "abnormal change was requested for " << file_name.filename();
     return Change{ChangeKind::FULL, 0, file_name.filename().string(), current};
+  }
   if (isNewFile()) { // if it's a new file, update snapshot, and return full
     std::filesystem::copy_file(
         file_name, snapshotPath,

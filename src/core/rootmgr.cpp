@@ -27,14 +27,14 @@ void RootMGR::initRoot() {
   scanDirectory();
 }
 
-// directory_iterator is NON-recursive: only direct children of root.
+// NOTE: directory_iterator is NON-recursive, for now
 void RootMGR::scanDirectory() {
   std::error_code ec;
   for (const auto &entry :
        std::filesystem::directory_iterator(root_dir_path, ec)) {
     std::error_code entry_ec;
     if (!entry.is_regular_file(entry_ec))
-      continue; // skip dirs, sockets...
+      continue; // skip dirs
     getOrCreate(entry.path());
   }
   if (ec)
@@ -148,8 +148,11 @@ File *RootMGR::getOrCreate(const std::filesystem::path &path,
 const std::vector<Change> RootMGR::ReqChanges(std::vector<std::string> &files) {
   std::vector<Change> changes;
   for (const auto &f : files) {
-    if (File *temp = getOrCreate(f))
+    if (File *temp = getOrCreate(root_dir / f))
       changes.push_back(temp->getChange(false));
+    else {
+      std::cout << "some error occured in fulfilling request";
+    }
   }
   return changes;
 }
