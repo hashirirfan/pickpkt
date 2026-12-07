@@ -53,7 +53,7 @@ std::string ui_xml{R"XML(
 						<VBox Spacing="0">
 							<Border Class="local-pathbar" Padding="16,9">
 								<HBox Spacing="0" Height="22">
-									<Label TextSize="13" Class="local-accent" Name="Local_FolderName" Markdown="true" Wrap="false" Slot.VAlign="Center"></Label>
+									<Label TextSize="13" Class="local-accent" Name="Local_FolderName" Wrap="false" Slot.VAlign="Center" Font="fonts/JetBrains-Bold.ttf"></Label>
 									<Label TextSize="13" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="LocalCurrentFile"></Label>
 								</HBox>
 							</Border>
@@ -87,7 +87,7 @@ std::string ui_xml{R"XML(
 							<Border Class="peer-pathbar" Padding="16,9">
 								<HBox Spacing="0" Height="22">
 									<Label TextSize="13" Class="peer-accent" Markdown="true" Wrap="false" Slot.VAlign="Center" Name="Parent_PeerPath"></Label>
-									<Label TextSize="13" Class="peer-accent" Wrap="false" Slot.VAlign="Center" Name="PeerPath">/</Label>
+									<Label TextSize="13" Class="peer-accent" Wrap="false" Slot.VAlign="Center" Name="PeerPath" Font="fonts/JetBrains-Bold.ttf"></Label>
 									<Label TextSize="13" Class="normal-label" Wrap="false" Slot.VAlign="Center" Name="PeerCurrentFile"></Label>
 								</HBox>
 							</Border>
@@ -178,15 +178,15 @@ std::string theme_xml{R"XML(
            Panel="#00000000" Input="#00000000" Code="#00000000" Text="#E8E8E8" Border="#00000000"
            Selection="#2C374D" Focus="#00000000" Accent="#E8E8E8" CornerRadius="8"/>
 
-    <Style Widget="Label" Class="local-accent"  Text="#E8E8E8"/>
+    <Style Widget="Label" Class="local-accent" Text="#9DB8A1"/>
     <Style Widget="Label" Class="peer-accent"   Text="#9AA7C0"/>
     <Style Widget="Label" Class="muted-label"   Text="#8E9193"/>
     <Style Widget="Label" Class="normal-label"  Text="#E8E8E8"/>
     <Style Widget="Label" Class="app-title"     Text="#F4F4F4"/>
 
     <Style Widget="Button" Class="insert-action"
-           Accent="#D09580" AccentHovered="#DCA793" AccentPressed="#BA7F6B"
-           AccentText="#2A1610" CornerRadius="17"/>
+           Control="#33231E" ControlHovered="#402B24" ControlPressed="#2A1D19"
+           ControlBorder="#33231E" Text="#D49A85" CornerRadius="17"/>
     <Style Widget="Button" Class="mode-toggle"
            Control="#33231E" ControlHovered="#402B24" ControlPressed="#2A1D19"
            ControlBorder="#33231E" Text="#D49A85" CornerRadius="17"/>

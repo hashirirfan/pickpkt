@@ -3,9 +3,10 @@
 #include "io/io.hpp"
 #include "network/net.hpp"
 #include "network/peer.hpp"
-#include "ui/ui.cpp"
+#include "ui/ui.hpp"
 
 #include <chrono>
+#include <iostream>
 #include <sys/wait.h>
 #include <unordered_map>
 #include <vector>

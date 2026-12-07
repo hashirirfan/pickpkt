@@ -44,8 +44,8 @@ void RootMGR::scanDirectory() {
 
 bool RootMGR::contains(const std::filesystem::path &path) const {
   return std::any_of(
-      file_Queue.begin(), file_Queue.end(),
-      [&](const std::unique_ptr<File> &f) { return f->getPath() == path; });
+  file_Queue.begin(), file_Queue.end(),
+  [&](const std::unique_ptr<File> &f) { return f->getPath() == path; });
 }
 
 void RootMGR::addIfNew(const std::filesystem::path &path) {
@@ -119,7 +119,7 @@ std::filesystem::path RootMGR::defaultRootDirPath() {
 // }
 
 File *RootMGR::getOrCreate(const std::filesystem::path &path,
-                           const bool fetchOnly) {
+                           const bool                   fetchOnly) {
   for (const auto &f : file_Queue)
     if (f->getPath() == path) {
       File *file = f.get();
@@ -151,7 +151,8 @@ const std::vector<Change> RootMGR::ReqChanges(std::vector<std::string> &files) {
     if (File *temp = getOrCreate(root_dir / f))
       changes.push_back(temp->getChange(false));
     else {
-      std::cout << "some error occured in fulfilling request";
+      std::cout
+      << "Some error occured while preparing ChangeQueue for incomingReqs !!\n";
     }
   }
   return changes;

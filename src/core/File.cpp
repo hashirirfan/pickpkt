@@ -16,7 +16,7 @@ std::string readRaw(const std::string &path) {
 
 std::vector<std::string> splitLines(const std::string &data) {
   std::vector<std::string> lines;
-  std::string cur;
+  std::string              cur;
   for (char c : data) {
     if (c == '\n') {
       lines.push_back(cur);
@@ -132,27 +132,24 @@ TextFile::TextFile(const std::filesystem::path &path) : File(path) {
 }
 
 Change TextFile::getChange(const bool &normal) const {
-  const std::string current = file_helpers::readRaw(file_name);
+  const std::string           current = file_helpers::readRaw(file_name);
   const std::filesystem::path snapshotPath =
-      file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
+  file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
   if (!normal) // full file request, only return do nothing else
-
   {
-    std::cout << "abnormal change was requested for " << file_name.filename();
     return Change{ChangeKind::FULL, 0, file_name.filename().string(), current};
   }
   if (isNewFile()) { // if it's a new file, update snapshot, and return full
     std::filesystem::copy_file(
-        file_name, snapshotPath,
-        std::filesystem::copy_options::overwrite_existing);
+    file_name, snapshotPath, std::filesystem::copy_options::overwrite_existing);
     return Change{ChangeKind::FULL, 0, file_name.filename().string(), current};
   }
   const std::string snapshot = file_helpers::readRaw(snapshotPath);
-  uint32_t snapshotHash =
-      CRC::Calculate(snapshot.data(), snapshot.size(), CRC::CRC_32());
+  uint32_t          snapshotHash =
+  CRC::Calculate(snapshot.data(), snapshot.size(), CRC::CRC_32());
   if (snapshot == current)
     return Change{
-        ChangeKind::PATCH, snapshotHash, file_name.filename().string(), {}};
+    ChangeKind::PATCH, snapshotHash, file_name.filename().string(), {}};
 
   const auto oldLines = file_helpers::splitLines(snapshot);
   const auto newLines = file_helpers::splitLines(current);
@@ -172,7 +169,7 @@ Change TextFile::getChange(const bool &normal) const {
 bool TextFile::isNewFile() const {
   // snapshot directory
   const std::filesystem::path self_dir =
-      file_name.parent_path() / ".pickpkt" / "self";
+  file_name.parent_path() / ".pickpkt" / "self";
 
   std::error_code ec;
   if (!std::filesystem::is_directory(self_dir, ec))
@@ -183,6 +180,6 @@ bool TextFile::isNewFile() const {
 
 void TextFile::saveSnapshot() const {
   std::filesystem::path snapshotPath =
-      file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
+  file_name.parent_path() / ".pickpkt" / "self" / file_name.filename();
   file_helpers::writeAtomic(snapshotPath, file_helpers::readRaw(file_name));
 }
