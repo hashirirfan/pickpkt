@@ -10,6 +10,13 @@
 
 namespace fs = std::filesystem;
 
+// Font data defined in fonts.cpp
+extern unsigned char JetBrains[];
+extern unsigned char JetBrains_Bold[];
+
+extern unsigned long JetBrains_Size;
+extern unsigned long JetBrains_Bold_Size;
+
 // Defined in xml.cpp
 extern std::string ui_xml;
 extern std::string theme_xml;

@@ -276,8 +276,9 @@ bool UI::initialize() {
   auto created_window =
   raven::Window::create_from_xml(ui_xml.c_str(), ui_xml.size());
 
-  Rid font     = Rfont_create_from_file("../../fonts/JetBrains.ttf");
-  Rid boldFont = Rfont_create_from_file("../../fonts/JetBrains-Bold.ttf");
+  Rid font = Rfont_create((const char *)JetBrains, JetBrains_Size);
+  Rid boldFont =
+  Rfont_create((const char *)JetBrains_Bold, JetBrains_Bold_Size);
 
   const char *name =
   Rtheme_load_from_memory(theme_xml.c_str(), theme_xml.size());
@@ -778,8 +779,9 @@ bool Dialog::initialize() {
   Rwindow_create("PickPkt", 400, 320,
                  R_WINDOW_DEFAULT | R_WINDOW_NO_RESIZE | R_WINDOW_BORDERLESS);
 
-  Rid font     = Rfont_create_from_file("../../fonts/JetBrains.ttf");
-  Rid boldFont = Rfont_create_from_file("../../fonts/JetBrains-Bold.ttf");
+  Rid font = Rfont_create((const char *)JetBrains, JetBrains_Size);
+  Rid boldFont =
+  Rfont_create((const char *)JetBrains_Bold, JetBrains_Bold_Size);
 
   const char *name =
   Rtheme_load_from_memory(theme_xml.c_str(), theme_xml.size());
