@@ -2,6 +2,7 @@
 
 #include "../network/peer.hpp"
 
+#include <array>
 #include <filesystem>
 #include <raven.hpp>
 #include <string>
@@ -20,6 +21,8 @@ extern unsigned long JetBrains_Bold_Size;
 // Defined in xml.cpp
 extern std::string ui_xml;
 extern std::string theme_xml;
+extern std::string theme_light_xml;
+extern std::string theme_graphite_xml;
 
 // Prefixes a file name with a Nerd Font glyph
 std::string withFileIcon(const std::string &filename);
@@ -99,6 +102,11 @@ class UI {
 
   bool insert_mode = true;
 
+  static constexpr int                 THEME_COUNT = 3;
+  std::array<std::string, THEME_COUNT> theme_names;
+  int                                  theme_index = 1; // starts on graphite
+  Rid                                  ui_font     = R_INVALID_ID;
+
   raven::Window window;
   chunk_info    chunk;
   cursor_info   cursor;
@@ -132,10 +140,16 @@ private:
   void insert_chunk(Rid sender, const char *action, void *user_data);
   int  peer_editor_event(Rid widget, const REvent *event, void *user_data);
 
+  // Theme switching
+  void toggle_theme(Rid sender, const char *action, void *user_data);
+  void apply_theme(int index);
+
   // Raven C callbacks forwarding to the members above
   static void trampoline_toggle_insert_mode(Rid sender, const char *action,
                                             void *user_data);
   static void trampoline_insert_chunk(Rid sender, const char *action,
+                                      void *user_data);
+  static void trampoline_toggle_theme(Rid sender, const char *action,
                                       void *user_data);
   static void trampoline_save_file(Rid sender, const char *action,
                                    void *user_data);
@@ -143,6 +157,8 @@ private:
   static int  trampoline_peer_editor_event(Rid widget, const REvent *event,
                                            void *user_data);
   static void trampoline_peer_button_clicked(Rid button, void *user_data);
+  static int  trampoline_window_event(Rid widget, const REvent *event,
+                                      void *user_data);
 
   void bind_callbacks();
   void unbind_callbacks();
@@ -159,6 +175,9 @@ private:
   bool find_nearest_block(int clicked_line, int clicked_column, int &start,
                           int &end);
   void select_chunk();
+
+  // window event
+  int Window_events(Rid widget, const REvent *event, void *user_data);
 };
 
 // The "Set up this device" window

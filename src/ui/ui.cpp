@@ -280,11 +280,21 @@ bool UI::initialize() {
   Rid boldFont =
   Rfont_create((const char *)JetBrains_Bold, JetBrains_Bold_Size);
 
-  const char *name =
-  Rtheme_load_from_memory(theme_xml.c_str(), theme_xml.size());
   Rfont_set_variant(font, R_FONT_BOLD, boldFont);
+  ui_font = font;
+
+  // Load all themes once, the toggle button cycles through them
+  const std::string *theme_sources[THEME_COUNT] = {
+  &theme_light_xml, &theme_graphite_xml, &theme_xml};
+  for (int i = 0; i < THEME_COUNT; ++i) {
+    const char *loaded = Rtheme_load_from_memory(theme_sources[i]->c_str(),
+                                                 theme_sources[i]->size());
+    theme_names[i]     = loaded ? loaded : "";
+  }
+
   Rtheme_set_font(font);
-  Rtheme_use(name);
+  if (!theme_names[theme_index].empty())
+    Rtheme_use(theme_names[theme_index].c_str());
 
   if (!created_window) {
     std::cout << "Failed to create window !!\n";
@@ -360,6 +370,54 @@ void UI::create_peer_button(const std::vector<PeerInfo> &peerinfo) {
   }
 }
 
+int UI::trampoline_window_event(Rid widget, const REvent *event,
+                                [[maybe_unused]] void *user_data) {
+  return static_cast<UI *>(user_data)->Window_events(widget, event, nullptr);
+}
+
+int UI::Window_events([[maybe_unused]] Rid widget, const REvent *event,
+                      [[maybe_unused]] void *user_data) {
+  if (event->type != R_EVENT_KEY_DOWN)
+    return R_FALSE;
+
+  if (event->repeat)
+    return R_FALSE;
+
+  if ((Rwindow_is_key_down(window, R_KEY_RIGHT_CTRL) ||
+       Rwindow_is_key_down(window, R_KEY_LEFT_CTRL)) &&
+      event->key == R_KEY_S) {
+    local.save_file();
+  }
+
+  else if ((Rwindow_is_key_down(window, R_KEY_RIGHT_CTRL) ||
+            Rwindow_is_key_down(window, R_KEY_LEFT_CTRL)) &&
+           event->key == R_KEY_T) {
+    if (insert_mode) {
+      insert_mode     = false;
+      Rid insert_mode = Rwidget_find(window, "InsertModeButton");
+      Rbutton_set_text(insert_mode, "\xEF\x86\xB2  Chunk");
+    } else {
+      insert_mode     = true;
+      Rid insert_mode = Rwidget_find(window, "InsertModeButton");
+      Rbutton_set_text(insert_mode, "\xEF\x84\xA1  Raw");
+      Rwidget_set_visibility(insert_button, R_HIDDEN);
+    }
+
+  }
+
+  else if ((Rwindow_is_key_down(window, R_KEY_RIGHT_CTRL) ||
+            Rwindow_is_key_down(window, R_KEY_LEFT_CTRL)) &&
+           event->key == R_KEY_ENTER) {
+
+    insert_mode     = true;
+    Rid insert_mode = Rwidget_find(window, "InsertModeButton");
+    Rbutton_set_text(insert_mode, "\xEF\x84\xA1  Raw");
+    Rwidget_set_visibility(insert_button, R_HIDDEN);
+  }
+
+  return R_FALSE;
+}
+
 void UI::on_peer_button_clicked(Rid button, [[maybe_unused]] void *user_data) {
 
   if (last_active_peer_button != R_INVALID_ID) {
@@ -418,6 +476,31 @@ void UI::insert_chunk([[maybe_unused]] Rid         sender,
   cursor.set_is_cursor_saved(false);
 }
 
+void UI::apply_theme(int index) {
+  if (index < 0 || index >= THEME_COUNT || theme_names[index].empty())
+    return;
+
+  theme_index = index;
+
+  Rtheme_set_font(ui_font);
+  Rtheme_use(theme_names[theme_index].c_str());
+
+  // The button icon shows the active theme: moon, adjust, sun (U+E30D
+  // weather-day-sunny)
+  static const char *icons[THEME_COUNT] = {"\xEF\x86\x86", "\xEF\x81\x82",
+                                           "\xEE\x8C\x8D"};
+  Rid                theme_button       = Rwidget_find(window, "ThemeButton");
+  if (theme_button != R_INVALID_ID)
+    Rbutton_set_text(theme_button, icons[theme_index]);
+}
+
+// Cycles dark -> graphite -> light -> dark
+void UI::toggle_theme([[maybe_unused]] Rid         sender,
+                      [[maybe_unused]] const char *action,
+                      [[maybe_unused]] void       *user_data) {
+  apply_theme((theme_index + 1) % THEME_COUNT);
+}
+
 int UI::peer_editor_event([[maybe_unused]] Rid widget, const REvent *event,
                           [[maybe_unused]] void *user_data) {
   if (event == nullptr)
@@ -435,6 +518,11 @@ int UI::peer_editor_event([[maybe_unused]] Rid widget, const REvent *event,
 void UI::trampoline_toggle_insert_mode(Rid sender, const char *action,
                                        void *user_data) {
   static_cast<UI *>(user_data)->toggle_insert_mode(sender, action, nullptr);
+}
+
+void UI::trampoline_toggle_theme(Rid sender, const char *action,
+                                 void *user_data) {
+  static_cast<UI *>(user_data)->toggle_theme(sender, action, nullptr);
 }
 
 void UI::trampoline_insert_chunk(Rid sender, const char *action,
@@ -471,16 +559,19 @@ void UI::bind_callbacks() {
                                     this);
   Rwidget_set_event_callback(peer.get_editor(), trampoline_peer_editor_event,
                              this);
+  Rwindow_set_event_hook(window, trampoline_window_event, this);
 
   Raction_bind("editor.save", trampoline_save_file, this);
   Raction_bind("chunk.InsertButton", trampoline_insert_chunk, this);
   Raction_bind("chunk.InsertModeButton", trampoline_toggle_insert_mode, this);
+  Raction_bind("chunk.ThemeButton", trampoline_toggle_theme, this);
 }
 
 void UI::unbind_callbacks() {
   Raction_unbind("editor.save");
   Raction_unbind("chunk.InsertButton");
   Raction_unbind("chunk.InsertModeButton");
+  Raction_unbind("chunk.ThemeButton");
 }
 
 void UI::set_folder_paths(const fs::path &rootfolder,
@@ -783,8 +874,8 @@ bool Dialog::initialize() {
   Rid boldFont =
   Rfont_create((const char *)JetBrains_Bold, JetBrains_Bold_Size);
 
-  const char *name =
-  Rtheme_load_from_memory(theme_xml.c_str(), theme_xml.size());
+  const char *name = Rtheme_load_from_memory(theme_graphite_xml.c_str(),
+                                             theme_graphite_xml.size());
   Rfont_set_variant(font, R_FONT_BOLD, boldFont);
   Rtheme_set_font(font);
   Rtheme_use(name);
