@@ -1,6 +1,7 @@
 #include "sock.hpp"
 
 #include <iostream>
+#include <netdb.h>
 #include <poll.h>
 #include <stdexcept>
 #include <string.h>
@@ -59,6 +60,8 @@ void Socket::bindSock(std::string port) {
     printf("Error: failed to bind socket !!\n");
     throw std::invalid_argument{"socket binding failed !!"};
   };
+
+  freeaddrinfo(results);
 }
 
 void Socket::enableReUse() const {
@@ -124,6 +127,10 @@ int DGramSocket::broadcastMsg(std::string message) {
   addrinfo *bAddrInfo{};
   bAddrInfo = setUpAddrInfo("255.255.255.255", "7050", SOCK_DGRAM);
 
-  return sendto(fd, message.c_str(), message.size(), 0, bAddrInfo->ai_addr,
-                bAddrInfo->ai_addrlen);
+  int ret = sendto(fd, message.c_str(), message.size(), 0, bAddrInfo->ai_addr,
+                   bAddrInfo->ai_addrlen);
+
+  freeaddrinfo(bAddrInfo);
+
+  return ret;
 }

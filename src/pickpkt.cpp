@@ -49,7 +49,6 @@ void handleInterface() {
   }
 
   window.shutdown();
-  exit(0);
 }
 
 int main() {
@@ -74,6 +73,7 @@ int main() {
 
   if (pid == 0) { // Child process
     handleInterface();
+    return 0; // Should not go beyond this point
   }
 
   NetworkManger nMan{name};
@@ -82,6 +82,10 @@ int main() {
   std::unordered_map<std::string, PeerMan> peerManagers;
 
   while (1) {
+
+    if (waitpid(pid, nullptr, WNOHANG) == pid)
+      break; // Stop the main loop when our window has closed !!
+
     // Find, broadcast, add, manage peers
     nMan.handleNetwork();
 
