@@ -1,5 +1,6 @@
 #include "sock.hpp"
 
+#include <iostream>
 #include <poll.h>
 #include <stdexcept>
 #include <string.h>
@@ -28,16 +29,9 @@ Socket::Socket(int type, int event)
   sockPoll.events = event;
 }
 
-Socket::Socket(int sockfd)
-    : fd{sockfd}, type{SOCK_STREAM}, event{POLLIN}, sockPoll{} {
+Socket::Socket(int fd, int type, int event) : fd{fd}, type{type}, event{event} {
   sockPoll.fd     = fd;
   sockPoll.events = event;
-}
-
-void Socket::replace(int newFd) {
-  close();
-  fd          = newFd;
-  sockPoll.fd = newFd;
 }
 
 void Socket::close() { ::close(fd); }
@@ -67,40 +61,41 @@ void Socket::bindSock(std::string port) {
   };
 }
 
-void Socket::enableListening(int log) { listen(fd, log); }
-
-void Socket::enableBroadcast() const {
-  int broadcast_flag = 1;
-  setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &broadcast_flag,
-             sizeof broadcast_flag);
-}
-
 void Socket::enableReUse() const {
   int yes = 1;
   setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
 }
 
-int Socket::broadcastMsg(std::string message) {
-  addrinfo *bAddrInfo{};
-  bAddrInfo = setUpAddrInfo("255.255.255.255", "7050", SOCK_DGRAM);
-
-  return sendto(fd, message.c_str(), message.size(), 0, bAddrInfo->ai_addr,
-                bAddrInfo->ai_addrlen);
-}
-
 int Socket::getfd() const { return fd; }
 
-bool Socket::connectTo(std::string ip) {
+// StreamSocket
+StreamSocket::StreamSocket() : Socket{SOCK_STREAM, POLLIN} {}
+
+StreamSocket::StreamSocket(int sockfd) : Socket{sockfd, SOCK_STREAM, POLLIN} {
+  sockPoll.fd     = fd;
+  sockPoll.events = event;
+}
+
+void StreamSocket::replace(int newFd) {
+  close();
+  fd          = newFd;
+  sockPoll.fd = newFd;
+}
+
+void StreamSocket::enableListening(int log) { listen(fd, log); }
+
+bool StreamSocket::connectTo(std::string ip) {
   addrinfo *info = setUpAddrInfo(ip.c_str(), "7040", SOCK_STREAM);
 
+  std::cout << fd << "\n";
   return connect(fd, info->ai_addr, info->ai_addrlen) != -1;
 }
 
-unsigned long int Socket::sendData(const void *data, unsigned int bytes) {
+unsigned long int StreamSocket::sendData(const void *data, unsigned int bytes) {
   return send(fd, data, bytes, MSG_NOSIGNAL);
 }
 
-std::string Socket::recvData() {
+std::string StreamSocket::recvData() {
   std::string data{};
 
   if (checkEvent()) {
@@ -113,4 +108,22 @@ std::string Socket::recvData() {
   }
 
   return data;
+}
+
+// DGramSocket
+DGramSocket::DGramSocket() : Socket{SOCK_DGRAM, POLLIN} {};
+DGramSocket::DGramSocket(int event) : Socket{SOCK_DGRAM, event} {};
+
+void DGramSocket::enableBroadcast() const {
+  int broadcast_flag = 1;
+  setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &broadcast_flag,
+             sizeof broadcast_flag);
+}
+
+int DGramSocket::broadcastMsg(std::string message) {
+  addrinfo *bAddrInfo{};
+  bAddrInfo = setUpAddrInfo("255.255.255.255", "7050", SOCK_DGRAM);
+
+  return sendto(fd, message.c_str(), message.size(), 0, bAddrInfo->ai_addr,
+                bAddrInfo->ai_addrlen);
 }

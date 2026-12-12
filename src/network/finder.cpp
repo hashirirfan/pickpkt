@@ -3,23 +3,23 @@
 
 #include <sstream>
 
-Finder::Finder(std::string port) : sock{SOCK_DGRAM, POLLIN} {
-  sock.enableReUse();
-  sock.bindSock(port.c_str());
+Finder::Finder(std::string port) {
+  enableReUse();
+  bindSock(port.c_str());
 }
 
 std::unordered_map<unsigned int, PeerInfo>
 Finder::findOthers(unsigned int myID) {
   std::unordered_map<unsigned int, PeerInfo> vec;
 
-  while (sock.checkEvent()) {
+  while (checkEvent()) {
 
     sockaddr_storage senderAddr;
     unsigned int     size = sizeof(senderAddr);
     char             buffer[128];
 
-    int bytes = recvfrom(sock.getfd(), buffer, sizeof buffer, 0,
-                         (sockaddr *)&senderAddr, &size);
+    int bytes =
+    recvfrom(getfd(), buffer, sizeof buffer, 0, (sockaddr *)&senderAddr, &size);
 
     std::stringstream stream{buffer};
 

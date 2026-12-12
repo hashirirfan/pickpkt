@@ -3,6 +3,7 @@
 #include "connmgr.hpp"
 #include "finder.hpp"
 #include "peer.hpp"
+#include "sock.hpp"
 #include <chrono>
 #include <vector>
 
@@ -32,7 +33,7 @@ public:
 private:
   unsigned int      node_id; // To identify each device
   std::string       node_name;
-  Socket            broadcastSock{SOCK_DGRAM, POLLOUT};
+  DGramSocket       broadcastSock{POLLOUT};
   Finder            peerLocator{UDP_PORT};
   ConnectionManager tcpMan{TCP_PORT};
 
