@@ -43,7 +43,9 @@ std::string ui_xml{R"XML(
 						<Border Class="section-chip local-chip" Padding="16,7" Slot.VAlign="Center">
 							<Label Class="section-label local-label" TextSize="15" Wrap="false" Slot.VAlign="Center" Font="fonts/JetBrains-Bold.ttf">&#xF109;  Local</Label>
 						</Border>
+						<TextInput Name="NewFileInput" Slot.VAlign="Center" Width="225" Height="34" Visibility="Collapsed" Placeholder="New file name, then Enter" OnCommitted="file.create"/>
 						<Spacer Slot.Fill="1"/>
+						<Button Slot.VAlign="Center" Height="34" Class="new-action" Name="NewFileButton" OnClicked="file.new">&#xF067; New</Button>
 						<Button Slot.VAlign="Center" Height="34" Style="Primary" Class="save-action" OnClicked="editor.save">&#xF0C7; Save</Button>
 					</HBox>
 				</Border>
@@ -196,6 +198,9 @@ std::string theme_xml{R"XML(
            Control="#262626" ControlHovered="#303030" ControlPressed="#1F1F1F"
            ControlBorder="#262626" Text="#E8E8E8" CornerRadius="17"/>
     <Style Widget="Button" Class="save-action" CornerRadius="17"/>
+    <Style Widget="Button" Class="new-action"
+           Control="#212D25" ControlHovered="#293A2E" ControlPressed="#1A241E"
+           ControlBorder="#212D25" Text="#9DB8A1" CornerRadius="17"/>
     <Style Widget="Button" Class="mint-button"
            Control="#212D25" ControlHovered="#293A2E" ControlPressed="#1A241E"
            ControlBorder="#212D25" Text="#9DB8A1" CornerRadius="8"/>
@@ -303,6 +308,9 @@ std::string theme_light_xml{R"XML(
            Control="#E8E8E8" ControlHovered="#DEDEDE" ControlPressed="#D4D4D4"
            ControlBorder="#E8E8E8" Text="#1F1F1F" CornerRadius="17"/>
     <Style Widget="Button" Class="save-action" CornerRadius="17"/>
+    <Style Widget="Button" Class="new-action"
+           Control="#DFEADF" ControlHovered="#D2E1D4" ControlPressed="#C6D8C9"
+           ControlBorder="#DFEADF" Text="#3F6148" CornerRadius="17"/>
     <Style Widget="Button" Class="mint-button"
            Control="#DFEADF" ControlHovered="#D2E1D4" ControlPressed="#C6D8C9"
            ControlBorder="#DFEADF" Text="#3F6148" CornerRadius="8"/>
@@ -410,6 +418,9 @@ std::string theme_graphite_xml{R"XML(
            Control="#222222" ControlHovered="#2C2C2C" ControlPressed="#1A1A1A"
            ControlBorder="#222222" Text="#E8E8E8" CornerRadius="17"/>
     <Style Widget="Button" Class="save-action" CornerRadius="17"/>
+    <Style Widget="Button" Class="new-action"
+           Control="#1F2A22" ControlHovered="#26342A" ControlPressed="#19221C"
+           ControlBorder="#1F2A22" Text="#A8C2AC" CornerRadius="17"/>
     <Style Widget="Button" Class="mint-button"
            Control="#1F2A22" ControlHovered="#26342A" ControlPressed="#19221C"
            ControlBorder="#1F2A22" Text="#A8C2AC" CornerRadius="8"/>

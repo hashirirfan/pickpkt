@@ -76,6 +76,7 @@ public:
   void load_peer_files(const std::string &peer);
 
   bool open_file(Rid item);
+  void open_new_file(const std::string &name);
   void save_file();
   void clear();
 
@@ -101,6 +102,7 @@ class UI {
   Rid peer_buttons            = R_INVALID_ID;
 
   bool insert_mode = true;
+  bool new_file_input_visible = false;
 
   static constexpr int                 THEME_COUNT = 3;
   std::array<std::string, THEME_COUNT> theme_names;
@@ -140,6 +142,10 @@ private:
   void insert_chunk(Rid sender, const char *action, void *user_data);
   int  peer_editor_event(Rid widget, const REvent *event, void *user_data);
 
+  // New file
+  void toggle_new_file_input(Rid sender, const char *action, void *user_data);
+  void create_file(Rid sender, const char *action, void *user_data);
+
   // Theme switching
   void toggle_theme(Rid sender, const char *action, void *user_data);
   void apply_theme(int index);
@@ -159,6 +165,10 @@ private:
   static void trampoline_peer_button_clicked(Rid button, void *user_data);
   static int  trampoline_window_event(Rid widget, const REvent *event,
                                       void *user_data);
+  static void trampoline_toggle_new_file_input(Rid sender, const char *action,
+                                               void *user_data);
+  static void trampoline_create_file(Rid sender, const char *action,
+                                     void *user_data);
 
   void bind_callbacks();
   void unbind_callbacks();

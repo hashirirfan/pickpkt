@@ -210,6 +210,13 @@ bool FilePane::open_file(Rid item) {
   return true;
 }
 
+// Called for a file that was just created: it is empty on disk already, so the
+// editor starts blank and Ctrl+S / Save writes into it.
+void FilePane::open_new_file(const std::string &name) {
+  current_file = name;
+  Rtext_editor_set_text(editor, "");
+}
+
 void FilePane::save_file() {
   if (current_file.empty()) {
     std::cout << "No file is open!\n";
@@ -501,6 +508,70 @@ void UI::toggle_theme([[maybe_unused]] Rid         sender,
   apply_theme((theme_index + 1) % THEME_COUNT);
 }
 
+// Shows or hides the file name box next to the New button
+void UI::toggle_new_file_input([[maybe_unused]] Rid         sender,
+                               [[maybe_unused]] const char *action,
+                               [[maybe_unused]] void       *user_data) {
+  Rid input = Rwidget_find(window, "NewFileInput");
+  if (input == R_INVALID_ID)
+    return;
+
+  new_file_input_visible = !new_file_input_visible;
+  Rwidget_set_attribute(input, "Visibility",
+                        new_file_input_visible ? "Visible" : "Collapsed");
+
+  if (!new_file_input_visible)
+    Rtext_input_set_text(input, "");
+}
+
+// Runs when Enter is pressed in the file name box
+void UI::create_file([[maybe_unused]] Rid         sender,
+                     [[maybe_unused]] const char *action,
+                     [[maybe_unused]] void       *user_data) {
+  Rid input = Rwidget_find(window, "NewFileInput");
+  if (input == R_INVALID_ID)
+    return;
+
+  const char *raw  = Rtext_input_get_text(input);
+  std::string name = raw ? raw : "";
+
+  // Trim surrounding whitespace
+  const size_t first = name.find_first_not_of(" \t\r\n");
+  if (first == std::string::npos)
+    return;
+  const size_t last = name.find_last_not_of(" \t\r\n");
+  name              = name.substr(first, last - first + 1);
+
+  // Files are created in the root folder only
+  if (name == "." || name == ".." ||
+      name.find_first_of("/\\") != std::string::npos) {
+    std::cout << "Invalid file name: " << name << "\n";
+    return;
+  }
+
+  // writeRootFile overwrites, so never create over an existing file
+  for (const std::string &existing : IO::getRootFiles()) {
+    if (existing == name) {
+      std::cout << "File already exists: " << name << "\n";
+      return;
+    }
+  }
+
+  IO::writeRootFile(name, "");
+
+  local.refresh_root_files();
+  local.open_new_file(name);
+
+  Rid current_label = Rwidget_find(window, "LocalCurrentFile");
+  if (current_label != R_INVALID_ID)
+    Rlabel_set_text(current_label, name.c_str());
+
+  // Close the box again
+  new_file_input_visible = false;
+  Rtext_input_set_text(input, "");
+  Rwidget_set_attribute(input, "Visibility", "Collapsed");
+}
+
 int UI::peer_editor_event([[maybe_unused]] Rid widget, const REvent *event,
                           [[maybe_unused]] void *user_data) {
   if (event == nullptr)
@@ -523,6 +594,16 @@ void UI::trampoline_toggle_insert_mode(Rid sender, const char *action,
 void UI::trampoline_toggle_theme(Rid sender, const char *action,
                                  void *user_data) {
   static_cast<UI *>(user_data)->toggle_theme(sender, action, nullptr);
+}
+
+void UI::trampoline_toggle_new_file_input(Rid sender, const char *action,
+                                          void *user_data) {
+  static_cast<UI *>(user_data)->toggle_new_file_input(sender, action, nullptr);
+}
+
+void UI::trampoline_create_file(Rid sender, const char *action,
+                                void *user_data) {
+  static_cast<UI *>(user_data)->create_file(sender, action, nullptr);
 }
 
 void UI::trampoline_insert_chunk(Rid sender, const char *action,
@@ -565,6 +646,8 @@ void UI::bind_callbacks() {
   Raction_bind("chunk.InsertButton", trampoline_insert_chunk, this);
   Raction_bind("chunk.InsertModeButton", trampoline_toggle_insert_mode, this);
   Raction_bind("chunk.ThemeButton", trampoline_toggle_theme, this);
+  Raction_bind("file.new", trampoline_toggle_new_file_input, this);
+  Raction_bind("file.create", trampoline_create_file, this);
 }
 
 void UI::unbind_callbacks() {
@@ -572,6 +655,8 @@ void UI::unbind_callbacks() {
   Raction_unbind("chunk.InsertButton");
   Raction_unbind("chunk.InsertModeButton");
   Raction_unbind("chunk.ThemeButton");
+  Raction_unbind("file.new");
+  Raction_unbind("file.create");
 }
 
 void UI::set_folder_paths(const fs::path &rootfolder,
