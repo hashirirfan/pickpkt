@@ -52,12 +52,6 @@ void handleInterface() {
   exit(0);
 }
 
-void childExit([[maybe_unused]] int sig) {
-  waitpid(-1, nullptr, WNOHANG);
-  std::cout << "Window closed, quiting !!\n";
-  _exit(0);
-}
-
 int main() {
 
   // Asking user for node name and folder path
@@ -74,14 +68,6 @@ int main() {
 
   if (!std::filesystem::exists(root_dir) || !name.size())
     return 1;
-
-  // End the program when child process is terminated
-  struct sigaction sa{};
-  sa.sa_handler = childExit;
-  sigemptyset(&sa.sa_mask);
-  sa.sa_flags = SA_NOCLDSTOP;
-
-  sigaction(SIGCHLD, &sa, nullptr);
 
   // Create child process for raven window
   int pid = fork();
