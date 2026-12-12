@@ -18,7 +18,7 @@ struct PeerInfo {
 
 enum class PeerStatus : char { ACTIVE, STALE };
 
-class Peer {
+class Peer : private StreamSocket {
 public:
   Peer(unsigned int id, std::string source, int fd, std::string addr);
 
@@ -56,7 +56,6 @@ private:
   std::chrono::steady_clock::time_point lastPing{
   std::chrono::steady_clock::now()}; // Time of last ping
   PeerStatus status{PeerStatus::ACTIVE};
-  Socket     sock;
 
   void extractChange(Change &c, std::string &tempBuff,
                      unsigned long int &offset, unsigned long int totalBytes,
@@ -71,8 +70,6 @@ public:
   void newPeer(unsigned int id, std::string source, int fd, std::string addr);
 
   bool isEmpty() const;
-  void display();
-
   bool alreadyConnected(std::string ip);
   bool alreadyConnected(unsigned int id);
 

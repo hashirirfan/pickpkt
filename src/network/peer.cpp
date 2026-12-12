@@ -7,7 +7,7 @@
 #include <vector>
 
 Peer::Peer(unsigned int id, std::string source, int fd, std::string addr)
-    : peer_id{id}, name{source}, address{addr}, sock{fd} {};
+    : StreamSocket{fd}, peer_id{id}, name{source}, address{addr} {};
 
 unsigned int Peer::getID() const { return peer_id; }
 std::string  Peer::getName() const { return name; }
@@ -116,15 +116,15 @@ void Peer::checkStatus() {
 void Peer::reActivate(int newfd) {
   status   = PeerStatus::ACTIVE;
   lastPing = std::chrono::steady_clock::now();
-  sock.replace(newfd);
+  replace(newfd);
   buff.clear();
 }
 
 bool Peer::isActive() const { return status == PeerStatus::ACTIVE; }
 
-void Peer::sendMsg(std::string msg) { sock.sendData(msg.data(), msg.size()); }
+void Peer::sendMsg(std::string msg) { sendData(msg.data(), msg.size()); }
 
-std::string Peer::recvMsg() { return sock.recvData(); }
+std::string Peer::recvMsg() { return recvData(); }
 
 void PeerManager::newPeer(unsigned int id, std::string source, int fd,
                           std::string addr) {
@@ -145,23 +145,6 @@ void PeerManager::newPeer(unsigned int id, std::string source, int fd,
 }
 
 bool PeerManager::isEmpty() const { return peerList.size() == 0; }
-
-void PeerManager::display() {
-  std::cout << "__________________Connected_________________________\n";
-  for (Peer &p : peerList) {
-    std::cout << "| " << p.getID() << " | " << p.getName() << " at "
-              << p.getAddress() << " | ";
-
-    if (p.isActive())
-      std::cout << "Active";
-    else
-      std::cout << "Stale";
-
-    std::cout << " |\n";
-  }
-
-  std::cout << "____________________________________________________\n";
-}
 
 bool PeerManager::alreadyConnected(std::string ip) {
   for (const Peer &p : peerList) {

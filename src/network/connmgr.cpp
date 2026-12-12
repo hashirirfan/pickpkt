@@ -1,21 +1,21 @@
 #include "connmgr.hpp"
 #include "finder.hpp"
+#include "sock.hpp"
 
 #include <stdexcept>
 
-ConnectionManager::ConnectionManager(std::string port)
-    : sock{SOCK_STREAM, POLLIN} {
-  sock.bindSock(port);
-  sock.enableListening(20);
+ConnectionManager::ConnectionManager(std::string port) {
+  bindSock(port);
+  enableListening(20);
 }
 
 bool ConnectionManager::acceptCon(PeerManager &mgr, Finder &finder,
                                   unsigned int id) {
-  if (sock.checkEvent()) {
+  if (checkEvent()) {
     sockaddr_storage reqAddr;
     unsigned int     size = sizeof reqAddr;
 
-    int newfd = accept(sock.getfd(), (sockaddr *)&reqAddr, &size);
+    int newfd = accept(getfd(), (sockaddr *)&reqAddr, &size);
 
     if (newfd == -1) {
       printf("Error: failed to accept connection !!\n");
@@ -48,7 +48,8 @@ bool ConnectionManager::acceptCon(PeerManager &mgr, Finder &finder,
 }
 
 bool ConnectionManager::sendRequest(PeerInfo peer, PeerManager &mgr) {
-  Socket peerSock{SOCK_STREAM, POLLIN};
+  StreamSocket peerSock;
+
   if (peerSock.connectTo(peer.address)) {
     mgr.newPeer(peer.id, peer.name, peerSock.getfd(), peer.address);
     return true;
