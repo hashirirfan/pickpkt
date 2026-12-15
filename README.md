@@ -15,4 +15,4 @@ An object oriented solution to streamlining cheating in programming labs.
 | --------------------------------- | -------------- |
 | Network Module                    | src/network    |
 | Core Diff-Merge & Change tracking | src/core       |
-| User Interface                    | src/core       |
+| User Interface                    | src/ui         |
