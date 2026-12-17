@@ -1,4 +1,4 @@
-<h1 align="center">PickPkt</h1>
+<h1 align="center">PickPacket - pickpkt</h1>
 
 > [!WARNING]
 > **Fair warning:** This project is for learning purposes only — use it at your own risk.
