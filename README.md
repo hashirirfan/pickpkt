@@ -33,4 +33,4 @@ The binary should be present at `bin/pickpkt` (or `bin/release/pickpkt` for the 
 - Hashir Irfan — Core Sync Engine
 - Abdur Rehman Imran — Peer-to-Peer Network
 - Saim Raza — User Interface
-- Hamza Shahid — User Interface
+  
